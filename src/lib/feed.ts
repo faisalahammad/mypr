@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { safePullRequestUrl } from './utils'
 import { buildActiveRepoLookup, filterPRsByActiveRepos } from './repo-visibility'
 import { getPublicActiveRepositoriesForUsers, type Database } from './supabase'
 import { EMPTY_REACTION_COUNTS, FEED_PAGE_SIZE, type FeedPR, type FeedPage, type ReactionCounts, type ReactionType } from './feed-types'
@@ -107,7 +108,7 @@ function buildFeedItem(row: CandidatePRRow, userReaction: ReactionType | null): 
     pr_number: row.pr_number,
     title: row.title,
     body_summary: row.body_summary,
-    pr_url: row.pr_url,
+    pr_url: safePullRequestUrl(row.pr_url, row.repo_full_name, row.pr_number),
     repo_full_name: row.repo_full_name,
     merged_at: row.merged_at,
     additions: row.additions,

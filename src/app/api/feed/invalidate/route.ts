@@ -1,6 +1,6 @@
 import { invalidateCursorFeedCache } from '@/lib/feed-cursor-cache'
 import { buildFeed, setCachedFeed } from '@/lib/feed'
-import { createSupabaseRouteHandlerClient } from '@/lib/supabase'
+import { createSupabaseRouteHandlerClient, getVerifiedSession } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 
 export async function POST(request: Request) {
@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const {
     data: { session },
     error: authError,
-  } = await supabase.auth.getSession()
+  } = await getVerifiedSession(supabase)
 
   if (authError || !session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

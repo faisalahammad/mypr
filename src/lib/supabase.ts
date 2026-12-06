@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { safePullRequestUrl } from './utils'
 import type { NextRequest, NextResponse } from 'next/server'
 import { createClient as createBaseClient } from '@supabase/supabase-js'
 import { applySupabaseCookies } from './supabase-cookie-bridge'
@@ -274,7 +275,7 @@ const mapFeedPRs = (
       pr_number: pr.pr_number,
       title: pr.title,
       body_summary: pr.body_summary,
-      pr_url: pr.pr_url,
+      pr_url: safePullRequestUrl(pr.pr_url, pr.repo_full_name, pr.pr_number),
       merged_at: pr.merged_at,
       additions: pr.additions,
       deletions: pr.deletions,
@@ -419,12 +420,30 @@ export const createSupabaseServiceClient = (): ReturnType<typeof createSupabaseR
 // ============================================================================
 
 /**
+ * Like auth.getSession(), but returns the session only when its JWT verifies
+ * against the project's signing keys (getClaims). getSession() alone trusts
+ * whatever is in the cookie.
+ */
+export const getVerifiedSession = async (
+  supabase: Pick<ReturnType<typeof createSupabaseRouteHandlerClient>, 'auth'>
+) => {
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
+  const userId = claimsData?.claims?.sub
+  if (claimsError || !userId) {
+    return { data: { session: null }, error: claimsError }
+  }
+
+  const { data: { session }, error } = await supabase.auth.getSession()
+  return { data: { session: session?.user?.id === userId ? session : null }, error }
+}
+
+/**
  * Get the current user's session from a server component
  * Use this in server components to check authentication status
  */
 export const getSession = async () => {
   const supabase = await createSupabaseServerClient()
-  const { data: { session }, error } = await supabase.auth.getSession()
+  const { data: { session }, error } = await getVerifiedSession(supabase)
 
   if (error) {
     console.error('Error getting session:', error)
@@ -466,7 +485,7 @@ export const getUserProfile = async () => {
   const supabase = await createSupabaseServerClient()
   const { data: profile, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, github_username, github_avatar_url, display_name, created_at')
     .eq('id', user.id)
     .single()
 

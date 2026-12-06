@@ -24,6 +24,7 @@ import { createSupabaseServerClient, getUserProfile } from '@/lib/supabase'
 export const metadata: Metadata = {
   title: 'Explore developers | MyPR',
   description: 'Find developers on MyPR and browse their merged pull requests.',
+  alternates: { canonical: '/explore' },
 }
 
 interface ExplorePageProps {

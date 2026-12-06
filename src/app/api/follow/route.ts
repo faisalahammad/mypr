@@ -1,4 +1,5 @@
-import { createSupabaseRouteHandlerClient } from '@/lib/supabase'
+import { createSupabaseRouteHandlerClient, getVerifiedSession } from '@/lib/supabase'
+import type { Database } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
 
 /**
@@ -10,7 +11,7 @@ import { NextRequest, NextResponse } from 'next/server'
 export async function POST(request: NextRequest) {
   const supabase = createSupabaseRouteHandlerClient(request)
 
-  const { data: { session }, error: authError } = await supabase.auth.getSession()
+  const { data: { session }, error: authError } = await getVerifiedSession(supabase)
   if (authError || !session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
     .insert({
       follower_id: session.user.id,
       following_id: target_user_id,
-    } as any)
+    } as Database['public']['Tables']['follows']['Insert'] as never)
 
   if (error) {
     // Unique constraint violation = already following
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const supabase = createSupabaseRouteHandlerClient(request)
 
-  const { data: { session }, error: authError } = await supabase.auth.getSession()
+  const { data: { session }, error: authError } = await getVerifiedSession(supabase)
   if (authError || !session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }

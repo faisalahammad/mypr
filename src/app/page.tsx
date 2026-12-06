@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerUser } from "@/lib/supabase";
+import { getSiteStats } from "@/lib/site-stats";
 import { buildAuthCallbackPath } from "@/lib/auth-redirect";
 import { GitHubLoginButton } from "@/components/auth/GitHubLoginButton";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,7 +17,6 @@ import {
   Filter,
   GitPullRequestArrow,
   Sparkles,
-  Terminal,
   UserPlus,
   Users,
   Zap,
@@ -178,6 +179,11 @@ function MarqueeStrip() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+// Canonical is set per page, not in the root layout, so profiles don't point here
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
+
 // Force dynamic rendering - don't statically generate during build
 export const dynamic = 'force-dynamic'
 
@@ -195,6 +201,9 @@ export default async function HomePage({
 
   const user = await getServerUser();
   if (user) redirect("/feed");
+
+  const stats = await getSiteStats();
+  const formatCount = (value: number) => value.toLocaleString("en-US");
 
   return (
     <>
@@ -238,21 +247,6 @@ export default async function HomePage({
                 Every merged PR you have ever shipped, in one place. Documented, shareable, and connected to the open source community.
               </p>
 
-              {/* Terminal block — exact from source */}
-              <div className="mt-6 rounded-lg border border-border bg-foreground/[0.03] p-3 max-w-md font-mono text-xs">
-                <div className="flex items-center gap-2 text-muted-foreground mb-2">
-                  <Terminal className="h-3.5 w-3.5" />
-                  <span>terminal</span>
-                </div>
-                <div className="text-foreground">
-                  <span className="text-primary">$</span>{" "}
-                  mypr timeline{" "}
-                  <span className="text-[hsl(152,69%,45%)]">--user</span>{" "}
-                  faisalahammad
-                  <span className="animate-cursor ml-0.5 text-primary">▊</span>
-                </div>
-              </div>
-
               {/* CTA — gradient-bg button exact from source */}
               <div className="mt-8 flex items-center gap-4">
                 <GitHubLoginButton
@@ -270,12 +264,12 @@ export default async function HomePage({
                 </span>
               </div>
 
-              {/* Stats — font-display values, exact from source */}
+              {/* Live totals, cached for an hour */}
               <div className="mt-10 flex items-center gap-8">
                 {[
-                  { value: "12K+", label: "PRs tracked" },
-                  { value: "3.2K", label: "Developers" },
-                  { value: "800+", label: "Repos" },
+                  { value: formatCount(stats.pullRequests), label: "Merged PRs tracked" },
+                  { value: formatCount(stats.developers), label: "Developers" },
+                  { value: formatCount(stats.landedInCore), label: "Landed in WordPress core" },
                 ].map(({ value, label }) => (
                   <div key={label}>
                     <p className="text-xl font-bold text-foreground font-heading sm:text-2xl xl:text-3xl">
@@ -303,8 +297,8 @@ export default async function HomePage({
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
               {[
                 {
-                  value: "42k+",
-                  label: "PRs documented",
+                  value: formatCount(stats.pullRequests),
+                  label: "Merged PRs documented",
                   accent: "text-primary",
                 },
                 {

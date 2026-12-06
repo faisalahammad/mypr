@@ -33,7 +33,7 @@ async function getProfileByUsername(username: string) {
   const supabase = createSupabasePublicClient()
   const { data: profile, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, github_username, github_avatar_url, display_name, created_at')
     .eq('github_username', username)
     .single()
 
@@ -109,7 +109,13 @@ async function getPublicProfileResultsData(username: string) {
   }
 }
 
+// GitHub logins: letters, digits and single hyphens, max 39 chars
+const GITHUB_LOGIN = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i
+
 async function getCachedPublicProfileResultsData(username: string) {
+  // Skip the DB for paths like /wp-login.php that can't be a profile
+  if (!GITHUB_LOGIN.test(username)) return null
+
   return unstable_cache(
     async () => getPublicProfileResultsData(username),
     // Bump the version when the model shape changes: entries outlive deploys.
@@ -176,6 +182,7 @@ export async function generateMetadata({ params }: ProfilePageProps) {
   if (!profile) {
     return {
       title: 'User Not Found',
+      robots: { index: false },
     }
   }
 
@@ -192,6 +199,7 @@ export async function generateMetadata({ params }: ProfilePageProps) {
   return {
     title,
     description,
+    alternates: { canonical: `/${profile.github_username}` },
     openGraph: {
       title,
       description,

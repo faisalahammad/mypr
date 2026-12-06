@@ -1,6 +1,6 @@
 import type { ReactionCounts, ReactionType } from '@/lib/feed'
 import { EMPTY_REACTION_COUNTS } from '@/lib/feed'
-import { createSupabaseRouteHandlerClient } from '@/lib/supabase'
+import { createSupabaseRouteHandlerClient, getVerifiedSession } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 
 const REACTION_TYPES: ReactionType[] = ['love', 'thumbsup', 'informative', 'support', 'funny']
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const {
     data: { session },
     error: authError,
-  } = await supabase.auth.getSession()
+  } = await getVerifiedSession(supabase)
 
   if (authError || !session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -100,7 +100,7 @@ export async function DELETE(request: Request) {
   const {
     data: { session },
     error: authError,
-  } = await supabase.auth.getSession()
+  } = await getVerifiedSession(supabase)
 
   if (authError || !session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

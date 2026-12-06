@@ -12,6 +12,10 @@ jest.mock('@/lib/supabase', () => ({
   }),
 }))
 
+jest.mock('@/lib/site-stats', () => ({
+  getSiteStats: jest.fn().mockResolvedValue({ pullRequests: 0, developers: 0, landedInCore: 0 }),
+}))
+
 import HomePage from '@/app/page'
 import { redirect } from 'next/navigation'
 

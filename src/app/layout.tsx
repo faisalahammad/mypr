@@ -37,9 +37,6 @@ export const metadata: Metadata = {
     "engineering portfolio",
     "shareable PR profile",
   ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     title: "MyPR",
     description: "MyPR helps developers turn merged pull requests into a public portfolio they can share anywhere.",

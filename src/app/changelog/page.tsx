@@ -21,6 +21,10 @@ const CHANGELOG: ChangelogEntry[] = [
   {
     date: 'December 6, 2026',
     items: [
+      'Security: your GitHub sign-in token is no longer readable from outside the app, and profiles, PRs and repos can only be changed by MyPR\'s own sync. Please sign in again',
+      'The homepage now shows real totals for merged PRs, developers and PRs landed in WordPress core',
+      'Profile pages now show up properly in search engines, and the site has a real robots.txt and sitemap',
+      'On phones, the profile header keeps your full name visible, with the buttons on their own row',
       'WordPress core PRs that were closed on GitHub but committed to core now count as merged. They show up on your profile on the date they landed, with a "Landed in core" tag',
       'Explore now lists every developer A-Z by name, with sorting by most PRs, recent activity or newest, filters for Has PRs, Active this month and Following, letter-range filters (A–E, F–J and so on), and numbered pages',
       'Repo cards on profiles have a new look: the owner\'s avatar, merged PR count, last merge month, and lines added and removed for that repo',

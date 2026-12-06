@@ -1,4 +1,4 @@
-import { createSupabaseRouteHandlerClient, createSupabaseServiceClient } from '@/lib/supabase'
+import { createSupabaseRouteHandlerClient, createSupabaseServiceClient, getVerifiedSession } from '@/lib/supabase'
 import { getProfileResultsTag } from '@/lib/profile-results'
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath, revalidateTag } from 'next/cache'
@@ -8,7 +8,7 @@ import type { Database } from '@/lib/supabase'
 export async function GET(request: NextRequest) {
   try {
     const supabase = createSupabaseRouteHandlerClient(request)
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    const { data: { session }, error: sessionError } = await getVerifiedSession(supabase)
 
     if (sessionError || !session) {
       return NextResponse.json(
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const supabase = createSupabaseRouteHandlerClient(request)
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    const { data: { session }, error: sessionError } = await getVerifiedSession(supabase)
 
     if (sessionError || !session) {
       return NextResponse.json(

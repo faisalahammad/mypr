@@ -1,4 +1,5 @@
 import type { PullRequestWithProfile } from '@/types'
+import { safePullRequestUrl } from '@/lib/utils'
 
 export type ProfileResultsView = 'repos' | 'summary' | 'timeline'
 
@@ -189,7 +190,7 @@ export function buildProfileResultsModel({
       title: pr.title,
       number: pr.pr_number,
       repoFullName: pr.repo_full_name,
-      url: pr.pr_url,
+      url: safePullRequestUrl(pr.pr_url, pr.repo_full_name, pr.pr_number),
       mergedAt: pr.merged_at,
       upstreamRef: pr.upstream_ref ?? null,
       additions: pr.additions ?? 0,

@@ -2,6 +2,8 @@ describe('root layout metadata', () => {
   it('exports the expected site-wide SEO metadata', async () => {
     const layoutModule = await import('@/app/layout')
 
+    // Canonical is per page; a root-level one would point every profile at the homepage
+    expect(layoutModule.metadata).not.toHaveProperty('alternates')
     expect(layoutModule.metadata).toMatchObject({
       metadataBase: new URL('https://mypr.pro.bd'),
       title: {
@@ -9,9 +11,6 @@ describe('root layout metadata', () => {
         template: '%s | MyPR',
       },
       description: 'MyPR helps developers turn merged pull requests into a public portfolio they can share anywhere.',
-      alternates: {
-        canonical: '/',
-      },
       openGraph: {
         title: 'MyPR',
         url: 'https://mypr.pro.bd',

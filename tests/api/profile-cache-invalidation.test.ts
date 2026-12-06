@@ -60,6 +60,7 @@ const mockServiceClient = {
 jest.mock('@/lib/supabase', () => ({
   createSupabaseRouteHandlerClient: () => mockRouteHandlerClient,
   createSupabaseServiceClient: () => mockServiceClient,
+  getVerifiedSession: () => mockGetSession(),
 }))
 
 describe('profile cache invalidation', () => {
