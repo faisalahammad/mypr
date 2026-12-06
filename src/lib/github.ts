@@ -34,6 +34,7 @@ export interface GitHubSearchPR {
   }
   repository_url: string
   state: string
+  created_at: string
   user: {
     login: string
     avatar_url: string
@@ -221,32 +222,48 @@ export const searchMergedPRs = async (
   const octokit = createOctokit(accessToken)
 
   // Every PR the user authored and merged, no date window
-  const query = `type:pr author:${username} is:merged`
+  const baseQuery = `type:pr author:${username} is:merged`
 
   onProgress?.({ stage: 'searching' })
 
   const allItems: GitHubSearchPR[] = []
-  let page = 1
+  const seen = new Set<string>()
   const perPage = 100
+  // GitHub search returns at most 1000 results per query, so once a query is
+  // exhausted we search again for PRs created before the oldest one seen
+  const MAX_SEARCH_PAGES = 10
+  let createdBefore: string | null = null
 
-  // Paginate through all results (GitHub search API returns max 1000 results)
   while (true) {
-    const { data } = await octokit.request('GET /search/issues', {
-      q: query,
-      sort: 'updated',
-      order: 'desc',
-      per_page: perPage,
-      page,
-      headers: { 'X-GitHub-Api-Version': '2022-11-28' }
-    })
+    const q: string = createdBefore ? `${baseQuery} created:<${createdBefore}` : baseQuery
+    let oldestCreatedAt: string | null = null
+    let hitCap = false
 
-    const items = data.items as GitHubSearchPR[]
-    allItems.push(...items)
+    for (let page = 1; page <= MAX_SEARCH_PAGES; page++) {
+      const { data } = await octokit.request('GET /search/issues', {
+        q,
+        sort: 'created',
+        order: 'desc',
+        per_page: perPage,
+        page,
+        headers: { 'X-GitHub-Api-Version': '2022-11-28' }
+      })
 
-    if (items.length < perPage) break
-    page++
-    // GitHub enforces a 1000-result cap on search
-    if (page * perPage >= 1000) break
+      const items = data.items as GitHubSearchPR[]
+      for (const item of items) {
+        const key = `${item.repository_url}#${item.number}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        allItems.push(item)
+      }
+      if (items.length > 0) oldestCreatedAt = items[items.length - 1].created_at
+
+      if (items.length < perPage) break
+      if (page === MAX_SEARCH_PAGES) hitCap = true
+    }
+
+    if (!hitCap || !oldestCreatedAt || oldestCreatedAt === createdBefore) break
+    createdBefore = oldestCreatedAt
   }
 
   // Extract repo full name from repository_url

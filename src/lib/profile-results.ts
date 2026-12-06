@@ -63,7 +63,6 @@ export interface ProfileResultsModel {
       mergedAt: string
     }>
   }>
-  shareVariants: string[]
 }
 
 interface BuildProfileResultsModelInput {
@@ -92,76 +91,12 @@ export function getProfileResultsPreviewLabel(view: ProfileResultsView): string 
   return previewLabels[view]
 }
 
-const MAX_TWEET_LENGTH = 280
-
-function truncate(text: string, maxLength: number): string {
-  if (text.length <= maxLength) return text
-  const truncated = text.slice(0, maxLength - 3)
-  const lastSpace = truncated.lastIndexOf(' ')
-  if (lastSpace > 0) {
-    return truncated.slice(0, lastSpace) + '...'
-  }
-  return truncated + '...'
-}
-
-export function generateShareVariants(
-  model: ProfileResultsModel,
-  username: string
-): string[] {
-  const { mergedPRs, repos } = model.counts
-  const topRepo = model.summary.topRepositories[0]
-  const secondRepo = model.summary.topRepositories[1]
-  const latestPR = model.timeline[0]
-  const isDominant = topRepo && mergedPRs > 0 && topRepo.count / mergedPRs > 0.6
-  const hasMultipleRepos = repos > 1
-  const hasMultiplePRs = mergedPRs > 1
-
-  const url = `mypr.pro.bd/${username}`
-  const variants: string[] = []
-
-  const add = (text: string) => {
-    variants.push(truncate(text, MAX_TWEET_LENGTH))
-  }
-
-  if (hasMultipleRepos && secondRepo) {
-    add(`Most of my recent open source work shipped through ${topRepo.fullName} and ${secondRepo.fullName} — ${mergedPRs} merged PRs across ${repos} repos. See the work: ${url}`)
-  } else if (topRepo) {
-    add(`Most of my recent open source work shipped through ${topRepo.fullName} — ${mergedPRs} merged PR${hasMultiplePRs ? 's' : ''} across ${repos} repo${hasMultipleRepos ? 's' : ''}. See the work: ${url}`)
-  }
-
-  if (latestPR) {
-    if (hasMultiplePRs) {
-      add(`Just shipped: ${latestPR.title} (and ${mergedPRs - 1} more PR${mergedPRs - 1 > 1 ? 's' : ''}). See the work: ${url}`)
-    } else {
-      add(`Just shipped my first PR: ${latestPR.title}. See the work: ${url}`)
-    }
-  }
-
-  if (topRepo) {
-    add(`Crossed ${mergedPRs} merged PR${hasMultiplePRs ? 's' : ''} across ${repos} repo${hasMultipleRepos ? 's' : ''} lately. Top project: ${topRepo.fullName}. See the work: ${url}`)
-  }
-
-  add(`What I've been building in public: ${mergedPRs} merged PR${hasMultiplePRs ? 's' : ''} across ${repos} repo${hasMultipleRepos ? 's' : ''} as @${username}. See the work: ${url}`)
-
-  if (hasMultipleRepos && secondRepo) {
-    add(`Contributing across ${repos} repos lately, from ${topRepo.fullName} to ${secondRepo.fullName}. ${mergedPRs} merged PR${hasMultiplePRs ? 's' : ''} in total. See the work: ${url}`)
-  } else if (topRepo) {
-    add(`Focused on ${topRepo.fullName} lately with ${mergedPRs} merged PR${hasMultiplePRs ? 's' : ''}. See the work: ${url}`)
-  }
-
-  if (isDominant && topRepo) {
-    add(`Most of my open source work lately goes into ${topRepo.fullName} — ${mergedPRs} merged PR${hasMultiplePRs ? 's' : ''} (and counting). See the work: ${url}`)
-  }
-
-  return variants.slice(0, 6)
-}
-
 /** What the client ProfileResults receives: views derivable from `timeline` are dropped so each PR is serialized once */
 export type ProfileResultsClientModel = Omit<ProfileResultsModel, 'activity' | 'repoGrid' | 'timelineByMonth'>
 
 export function toProfileResultsClientModel(model: ProfileResultsModel): ProfileResultsClientModel {
-  const { identity, counts, stats, summary, timeline, shareVariants } = model
-  return { identity, counts, stats, summary, timeline, shareVariants }
+  const { identity, counts, stats, summary, timeline } = model
+  return { identity, counts, stats, summary, timeline }
 }
 
 /** Groups a newest-first timeline by repository and by UTC month */
@@ -295,10 +230,7 @@ export function buildProfileResultsModel({
     },
     timeline,
     timelineByMonth,
-    shareVariants: [],
   }
-
-  model.shareVariants = generateShareVariants(model, profile.github_username)
 
   return model
 }

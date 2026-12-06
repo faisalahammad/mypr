@@ -82,22 +82,22 @@ describe('Settings Page Improvements', () => {
   })
 
   // ──────────────────────────────────────────────
-  // 5. New repositories default to inactive
+  // 5. New repositories default to active
   // ──────────────────────────────────────────────
   describe('New repository defaults', () => {
-    it('should default is_active to false for new repos (existingRepo is null)', () => {
+    it('should default is_active to true for new repos (existingRepo is null)', () => {
       const existingRepo = null as { is_active?: boolean } | null
-      const is_active = existingRepo?.is_active ?? false
+      const is_active = existingRepo?.is_active ?? true
 
-      expect(is_active).toBe(false)
+      expect(is_active).toBe(true)
     })
 
     it('should preserve is_active for existing repos', () => {
       const existingRepoActive = { is_active: true }
-      expect(existingRepoActive.is_active ?? false).toBe(true)
+      expect(existingRepoActive.is_active ?? true).toBe(true)
 
       const existingRepoInactive = { is_active: false }
-      expect(existingRepoInactive.is_active ?? false).toBe(false)
+      expect(existingRepoInactive.is_active ?? true).toBe(false)
     })
   })
 

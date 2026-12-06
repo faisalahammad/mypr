@@ -7,7 +7,20 @@ jest.mock('@/lib/github', () => ({
   getGitHubFollowing: jest.fn(),
 }))
 
+jest.mock('@/lib/sync-user', () => ({
+  syncUserPRs: jest.fn().mockResolvedValue({}),
+}))
+
+const mockAfter = jest.fn()
+
+jest.mock('next/server', () => ({
+  ...jest.requireActual('next/server'),
+  after: (task: () => Promise<void>) => mockAfter(task),
+}))
+
 import { GET } from '@/app/api/auth/callback/route'
+import { getGitHubFollowing } from '@/lib/github'
+import { syncUserPRs } from '@/lib/sync-user'
 import {
   createSupabaseRouteHandlerClient,
   createSupabaseServiceClient,
@@ -65,5 +78,41 @@ describe('GET /api/auth/callback', () => {
     )
 
     expect(response.headers.get('location')).toBe('https://mypr.pro.bd/settings')
+  })
+
+  it('does not schedule a sync without a GitHub token', async () => {
+    await GET(new Request('https://mypr.pro.bd/api/auth/callback?code=test-code') as never)
+
+    expect(mockAfter).not.toHaveBeenCalled()
+  })
+
+  it('schedules a lifetime PR sync after login when a GitHub token is present', async () => {
+    ;(getGitHubFollowing as jest.Mock).mockResolvedValue([])
+    ;(createSupabaseRouteHandlerClient as jest.Mock).mockReturnValue({
+      auth: {
+        exchangeCodeForSession: jest.fn().mockResolvedValue({
+          data: {
+            session: {
+              user: { id: 'user-1', user_metadata: { user_name: 'faisal' } },
+              provider_token: 'gh-token',
+            },
+          },
+          error: null,
+        }),
+      },
+      from: jest.fn().mockReturnValue({
+        upsert: jest.fn().mockResolvedValue({ error: null }),
+      }),
+    })
+
+    await GET(new Request('https://mypr.pro.bd/api/auth/callback?code=test-code') as never)
+
+    expect(mockAfter).toHaveBeenCalledTimes(1)
+    await mockAfter.mock.calls[0][0]()
+    expect(syncUserPRs).toHaveBeenCalledWith({
+      id: 'user-1',
+      github_username: 'faisal',
+      github_access_token: 'gh-token',
+    })
   })
 })

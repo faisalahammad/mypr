@@ -153,8 +153,13 @@ function formatDate(iso: string | null) {
   })
 }
 
+// Enabled repos first, then disabled, each group A-Z by repo name
 function sortReposByName(repoList: CachedRepo[]) {
   return [...repoList].sort((a, b) => {
+    if (a.is_active !== b.is_active) {
+      return a.is_active ? -1 : 1
+    }
+
     const [, aRepoName = a.repo_full_name] = a.repo_full_name.split('/')
     const [, bRepoName = b.repo_full_name] = b.repo_full_name.split('/')
     const repoNameComparison = aRepoName.localeCompare(bRepoName)
@@ -516,7 +521,7 @@ export default function SettingsPage() {
     return { totalRepos, activeCount, totalCachedPRs, publicPRs }
   }, [repos])
 
-  // One list sorted by name so a row stays put when it is toggled
+  // Enabled repos on top so the disabled ones are easy to find and turn back on
   const visibleRepos = useMemo(() => {
     const query = repoFilter.trim().toLowerCase()
     const sorted = sortReposByName(repos)
@@ -672,7 +677,7 @@ export default function SettingsPage() {
               <div>
                 <h2 className="text-xl font-semibold text-foreground">Repository visibility</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Turn on only the repos you want to show on your profile, timeline, and feed. Everything else stays cached privately.
+                  Every repo is shown on your profile, timeline, and feed by default. Turn off the ones you want to keep private.
                 </p>
               </div>
               <div className="flex items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3">

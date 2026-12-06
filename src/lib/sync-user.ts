@@ -100,7 +100,7 @@ export async function syncUserPRs(
         total: reposWithPRs.length,
       })
 
-      // Preserve is_active status for existing repos; new repos default to false
+      // Keep the user's choice for known repos; new repos are shown by default
       const { data: existingRepo } = await serviceClient
         .from('repositories')
         .select('is_active')
@@ -115,7 +115,7 @@ export async function syncUserPRs(
         owner_avatar_url,
         pr_count: prs.length,
         last_synced_at: now,
-        is_active: existingRepo?.is_active ?? false,
+        is_active: existingRepo?.is_active ?? true,
       } as Database['public']['Tables']['repositories']['Insert']
 
       const { error: repoError } = await serviceClient

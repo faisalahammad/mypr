@@ -212,7 +212,7 @@ export default async function HomePage({
             <div className="absolute -bottom-20 left-1/3 w-72 h-72 rounded-full bg-[hsl(172,66%,50%,0.06)] blur-3xl animate-blob-delay-4" />
           </div>
 
-          <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-12 px-6 py-24 lg:grid-cols-2 lg:gap-16">
+          <div className="relative mx-auto grid max-w-[1320px] grid-cols-1 gap-12 px-6 py-24 lg:grid-cols-2 lg:gap-16">
 
             {/* Left: copy + CTA */}
             <div className="flex flex-col justify-center">
@@ -299,7 +299,7 @@ export default async function HomePage({
 
         {/* ── Stats ─────────────────────────────────────────────────────────── */}
         <section id="features" className="border-b border-border py-20">
-          <div className="mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-[1320px] px-6">
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
               {[
                 {
@@ -333,7 +333,7 @@ export default async function HomePage({
 
         {/* ── Who Is It For ─────────────────────────────────────────────────── */}
         <section id="how-it-works" className="border-b border-border py-28">
-          <div className="mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-[1320px] px-6">
             <FadeUp>
               <div className="mb-16 text-center">
                 <Badge className="gradient-bg text-primary-foreground border-0 font-mono text-xs px-3 py-1 mb-5 inline-flex items-center gap-1">
@@ -399,7 +399,7 @@ export default async function HomePage({
 
         {/* ── Features ──────────────────────────────────────────────────────── */}
         <section className="border-b border-border py-28">
-          <div className="mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-[1320px] px-6">
             <FadeUp>
               <div className="mb-16 text-center">
                 <Badge className="gradient-bg text-primary-foreground border-0 font-mono text-xs px-3 py-1 mb-5 inline-flex items-center gap-1">
@@ -511,7 +511,7 @@ export default async function HomePage({
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-[hsl(330,80%,60%)]/5" />
           </div>
 
-          <div className="relative mx-auto max-w-6xl px-6">
+          <div className="relative mx-auto max-w-[1320px] px-6">
             <FadeUp>
               <div className="flex flex-col items-center gap-8 text-center">
                 <Badge className="gradient-bg text-primary-foreground border-0 font-mono text-xs px-3 py-1 inline-flex items-center gap-1">

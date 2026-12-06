@@ -1,10 +1,9 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
 
-import { downloadAsImage } from '@/lib/utils'
 import {
   deriveTimelineViews,
   getProfileResultsPreviewLabel,
@@ -29,19 +28,11 @@ function formatTimelineDate(dateString: string): string {
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-function getCaptureFilename(username: string, view: ProfileResultsView): string {
-  const slug = view === 'summary' ? 'summary-stats' : view === 'timeline' ? 'timeline' : 'repo-grid'
-  return `${username}-${slug}.png`
-}
-
 export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) {
   // Derived here so the server sends each PR once (in `timeline`) instead of three times
   const { repoGrid, timelineByMonth } = useMemo(() => deriveTimelineViews(model.timeline), [model.timeline])
-  const previewCardRef = useRef<HTMLDivElement>(null)
   const [activeView, setActiveView] = useState<ProfileResultsView>('repos')
-  const [tweetModalOpen, setTweetModalOpen] = useState(false)
   const [copyToastVisible, setCopyToastVisible] = useState(false)
-  const [isDownloading, setIsDownloading] = useState(false)
   const [expandedRepos, setExpandedRepos] = useState<Record<string, boolean>>({})
   const [selectedMonthKey, setSelectedMonthKey] = useState(timelineByMonth[0]?.key ?? '')
 
@@ -66,37 +57,6 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
     // timelineByMonth is newest first, so this picks the latest month of that year
     const latest = timelineByMonth.find((month) => month.key.startsWith(year))
     if (latest) setSelectedMonthKey(latest.key)
-  }
-
-  const handleScreenshot = async () => {
-    if (!previewCardRef.current) return
-
-    setIsDownloading(true)
-
-    try {
-      await downloadAsImage(
-        previewCardRef.current,
-        getCaptureFilename(model.identity.username, activeView),
-        activeView === 'timeline'
-          ? { backgroundColor: '#f8fafc', maxHeight: 2200 }
-          : { backgroundColor: '#f8fafc' }
-      )
-    } finally {
-      setIsDownloading(false)
-    }
-  }
-
-  const handleCopyTweet = async (text: string) => {
-    await navigator.clipboard.writeText(text)
-    setCopyToastVisible(true)
-    window.setTimeout(() => setCopyToastVisible(false), 1600)
-  }
-
-  const handleCopyAllUrls = async () => {
-    const urls = model.timeline.map((pr) => pr.url).join('\n')
-    await navigator.clipboard.writeText(urls)
-    setCopyToastVisible(true)
-    window.setTimeout(() => setCopyToastVisible(false), 1600)
   }
 
   const handleCopyUrls = async (urls: string[]) => {
@@ -143,33 +103,6 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
   return (
     <section className={styles.root} aria-label="Profile results">
       <div className={styles.inner}>
-        <div className={styles.resultsHeader}>
-          <div className={styles.resultsActions}>
-            <button
-              type="button"
-              className={`${styles.buttonSm} ${styles.tweetButton}`}
-              onClick={() => setTweetModalOpen(true)}
-            >
-              Tweet This
-            </button>
-            <button
-              type="button"
-              className={`${styles.buttonSm} ${styles.copyUrlsButton}`}
-              onClick={handleCopyAllUrls}
-            >
-              Copy URLs
-            </button>
-            <button
-              type="button"
-              className={`${styles.buttonSm} ${styles.downloadButton}`}
-              onClick={handleScreenshot}
-              disabled={isDownloading}
-            >
-              {isDownloading ? 'Capturing…' : 'Download PNG'}
-            </button>
-          </div>
-        </div>
-
         <div className={styles.styleTabs} aria-label="Profile result views">
           {([
             ['repos', 'Repo Grid'],
@@ -188,7 +121,7 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
           ))}
         </div>
 
-        <div ref={previewCardRef} className={styles.previewCard} data-testid="preview-card">
+        <div className={styles.previewCard} data-testid="preview-card">
           <div className={styles.previewBar}>
             <div className={styles.previewDot} />
             <div className={styles.previewDot} />
@@ -394,7 +327,11 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
                         </div>
                         <a href={entry.url} target="_blank" rel="noreferrer" className={styles.timelineCard}>
                           <div className={styles.timelineRepo}>{entry.repoFullName}</div>
-                          <div className={styles.timelineTitle}>{entry.title}</div>
+                          <div className={styles.timelineTitle}>
+                            {entry.title}
+                            <ExternalLink className={styles.timelineTitleIcon} size={14} aria-hidden="true" />
+                            <span className="sr-only">(opens in a new tab)</span>
+                          </div>
                           <div className={styles.timelineMeta}>
                             PR #{entry.number} · {formatTimelineDate(entry.mergedAt)}
                           </div>
@@ -408,43 +345,6 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
           </div>
         </div>
       </div>
-
-      {tweetModalOpen && (
-        <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-label="Share on Twitter / X">
-          <div className={styles.modal}>
-            <div className={styles.modalHeader}>
-              <div className={styles.modalTitle}>Share on Twitter / X</div>
-              <button
-                type="button"
-                className={styles.modalClose}
-                onClick={() => setTweetModalOpen(false)}
-                aria-label="Close tweet modal"
-              >
-                ✕
-              </button>
-            </div>
-            <div className={styles.modalBody}>
-              {model.shareVariants.map((variant, index) => (
-                <div key={variant} className={styles.tweetCard}>
-                  <button
-                    type="button"
-                    className={styles.copyIconButton}
-                    onClick={() => handleCopyTweet(variant)}
-                    aria-label={`Copy tweet variant ${index + 1}`}
-                    title="Copy"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
-                  </button>
-                  <div className={styles.tweetText}>{variant}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
 
       {copyToastVisible && <div className={styles.copiedToast}>Copied to clipboard</div>}
     </section>

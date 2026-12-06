@@ -1,11 +1,15 @@
 import { createSupabaseRouteHandlerClient } from '@/lib/supabase'
 import { getGitHubFollowing } from '@/lib/github'
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
+import { syncUserPRs } from '@/lib/sync-user'
 import type { Database } from '@/lib/supabase'
 import {
   DEFAULT_AUTH_REDIRECT_PATH,
   getSafeAuthRedirectPath,
 } from '@/lib/auth-redirect'
+
+// The post-login sync runs after the redirect is sent and needs the full window
+export const maxDuration = 300
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url)
@@ -100,6 +104,23 @@ export async function GET(request: NextRequest) {
       // Non-fatal — log and continue
       console.error('Error syncing GitHub follows:', followError)
     }
+  }
+
+  // Sync the user's whole PR history in the background so new users get their
+  // timeline right away instead of waiting for the hourly cron. Cached PRs are
+  // skipped, so this is cheap for returning users.
+  if (githubAccessToken && githubUsername) {
+    after(async () => {
+      try {
+        await syncUserPRs({
+          id: session.user.id,
+          github_username: githubUsername as string,
+          github_access_token: githubAccessToken,
+        })
+      } catch (syncError) {
+        console.error('Error syncing PRs after login:', syncError)
+      }
+    })
   }
 
   return response

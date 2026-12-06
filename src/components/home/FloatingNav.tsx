@@ -36,7 +36,7 @@ export default function FloatingNav() {
         visible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
       }`}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+      <div className="mx-auto flex max-w-[1320px] items-center justify-between px-6 py-3">
         {/* Logo — gradient-bg icon, font-display label */}
         <div className="flex items-center gap-2">
           <div className="h-7 w-7 rounded-lg gradient-bg flex items-center justify-center">

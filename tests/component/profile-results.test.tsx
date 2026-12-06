@@ -3,13 +3,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ProfileResults } from '@/components/profile/ProfileResults'
 import { deriveTimelineViews, type ProfileResultsModel } from '@/lib/profile-results'
 
-const mockDownloadAsImage = jest.fn<Promise<void>, unknown[]>(() => Promise.resolve())
-
-jest.mock('@/lib/utils', () => ({
-  cn: (...inputs: Array<string | false | null | undefined>) => inputs.filter(Boolean).join(' '),
-  downloadAsImage: (...args: unknown[]) => mockDownloadAsImage(...args),
-}))
-
 const mockWriteText = jest.fn(() => Promise.resolve())
 
 Object.assign(navigator, {
@@ -54,11 +47,6 @@ const model: ProfileResultsModel = {
   },
   timeline,
   ...deriveTimelineViews(timeline),
-  shareVariants: [
-    'A lot of my recent work shipped through open source: 4 merged PRs across 2 repos. See the work: mypr.pro.bd/faisalahammad',
-    'From fixes to shipped features, I’ve merged 4 PRs across 2 repos lately. See the work: mypr.pro.bd/faisalahammad',
-    'Here’s a snapshot of what I’ve been building in public: 4 merged PRs across 2 repos as @faisalahammad. See the work: mypr.pro.bd/faisalahammad',
-  ],
 }
 
 describe('ProfileResults', () => {
@@ -85,56 +73,12 @@ describe('ProfileResults', () => {
     expect(screen.getByText('Top repositories snapshot')).toBeInTheDocument()
   })
 
-  it('opens the tweet modal and copies a selected variant', async () => {
+  it('does not render the share, copy-all and download buttons', () => {
     render(<ProfileResults model={model} />)
 
-    fireEvent.click(screen.getByRole('button', { name: /tweet this/i }))
-    expect(screen.getAllByText(/See the work: mypr.pro.bd\/faisalahammad/i)).toHaveLength(3)
-    fireEvent.click(screen.getByRole('button', { name: /copy tweet variant 2/i }))
-
-    await waitFor(() => {
-      expect(mockWriteText).toHaveBeenCalledWith(model.shareVariants[1])
-    })
-  })
-
-  it('shows more contextual tweet copy in the share modal', () => {
-    render(<ProfileResults model={model} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /tweet this/i }))
-
-    expect(screen.getByText(/recent work shipped through open source/i)).toBeInTheDocument()
-    expect(screen.getByText(/From fixes to shipped features/i)).toBeInTheDocument()
-    expect(screen.getByText(/building in public/i)).toBeInTheDocument()
-  })
-
-  it('captures only the preview card when taking a screenshot', async () => {
-    render(<ProfileResults model={model} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /download png/i }))
-
-    await waitFor(() => {
-      expect(mockDownloadAsImage).toHaveBeenCalledTimes(1)
-    })
-
-    const [element, filename] = mockDownloadAsImage.mock.calls[0]
-    expect(element).toBe(screen.getByTestId('preview-card'))
-    expect(filename).toBe('faisalahammad-repo-grid.png')
-  })
-
-  it('uses constrained capture options for the timeline view', async () => {
-    render(<ProfileResults model={model} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /timeline/i }))
-    fireEvent.click(screen.getByRole('button', { name: /download png/i }))
-
-    await waitFor(() => {
-      expect(mockDownloadAsImage).toHaveBeenCalledTimes(1)
-    })
-
-    const [, , options] = mockDownloadAsImage.mock.calls[0]
-    expect(options).toMatchObject({
-      maxHeight: 2200,
-    })
+    expect(screen.queryByRole('button', { name: /tweet this/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^copy urls$/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /download png/i })).not.toBeInTheDocument()
   })
 
   it('prefers the fresh server model over stale session storage on route entry', () => {
@@ -214,16 +158,14 @@ describe('ProfileResults', () => {
     expect(screen.getByText('Contribution timeline preview')).toBeInTheDocument()
   })
 
-  it('copies all PR URLs when clicking Copy URLs', async () => {
+  it('marks timeline PR links as opening in a new tab', () => {
     render(<ProfileResults model={model} />)
 
-    fireEvent.click(screen.getByRole('button', { name: /copy urls/i }))
+    fireEvent.click(screen.getByRole('button', { name: /timeline/i }))
 
-    await waitFor(() => {
-      expect(mockWriteText).toHaveBeenCalledWith(
-        model.timeline.map((t) => t.url).join('\n')
-      )
-    })
+    const link = screen.getByRole('link', { name: /polish route transitions/i })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveTextContent('(opens in a new tab)')
   })
 
   it('renders a month header with a copy button for each timeline month', async () => {

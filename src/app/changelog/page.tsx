@@ -19,6 +19,17 @@ interface ChangelogEntry {
 
 const CHANGELOG: ChangelogEntry[] = [
   {
+    date: 'December 6, 2026',
+    items: [
+      'Every repository you contribute to is now shown on your profile by default. Repos you turn off in Settings stay off',
+      'New accounts get their whole PR history synced right after signing in, and people with more than 1,000 merged PRs now get all of them, not just the newest 1,000',
+      'Settings lists enabled repositories first and disabled ones at the bottom, each in A-Z order, so hidden repos are easy to find and turn back on',
+      'Timeline PR titles now show an external link icon, since they open on GitHub in a new tab',
+      'The Tweet This, Copy URLs and Download PNG buttons are gone from profile pages',
+      'Pages are now wider, up to 1320px, on large screens',
+    ],
+  },
+  {
     date: 'November 6, 2026',
     items: [
       'Your PRs now sync automatically every hour instead of once a day, so new merges show up on your profile sooner',

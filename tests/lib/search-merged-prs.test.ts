@@ -22,6 +22,7 @@ const searchItem = (repo: string, number: number) => ({
   pull_request: { merged_at: '2026-10-01T00:00:00Z' },
   repository_url: `https://api.github.com/repos/${repo}`,
   state: 'closed',
+  created_at: '2026-09-01T00:00:00Z',
   user: { login: 'octocat', avatar_url: '' },
 })
 
@@ -75,5 +76,32 @@ describe('searchMergedPRs', () => {
       { stage: 'searching' },
       { stage: 'details', done: 3, total: 3 },
     ])
+  })
+
+  it('searches older PRs again after the 1000-result search cap', async () => {
+    // First query returns 10 full pages; the next window returns one older PR
+    mockRequest.mockImplementation(async (route: string, params: { q: string; page: number }) => {
+      if (route === 'GET /search/issues') {
+        if (params.q.includes('created:<')) {
+          return { data: { items: [{ ...searchItem('old/repo', 1), created_at: '2015-01-01T00:00:00Z' }] } }
+        }
+        const items = Array.from({ length: 100 }, (_, i) => ({
+          ...searchItem('new/repo', params.page * 1000 + i),
+          created_at: `2026-0${(10 - params.page) % 9 + 1}-01T00:00:00Z`,
+        }))
+        return { data: { items } }
+      }
+      if (route === DETAIL_ROUTE) return { data: { additions: 0, deletions: 0, commits: 0 } }
+      return { data: { description: null, owner: { avatar_url: null } } }
+    })
+
+    const repos = await searchMergedPRs('token', 'octocat')
+
+    const searchQueries = mockRequest.mock.calls
+      .filter(([route]) => route === 'GET /search/issues')
+      .map(([, params]) => params.q)
+    expect(searchQueries).toHaveLength(11)
+    expect(searchQueries[10]).toMatch(/created:</)
+    expect(repos.map((r) => r.repo_full_name).sort()).toEqual(['new/repo', 'old/repo'])
   })
 })
