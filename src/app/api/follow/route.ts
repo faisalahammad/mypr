@@ -1,4 +1,5 @@
 import { createSupabaseRouteHandlerClient, getVerifiedSession } from '@/lib/supabase'
+import { isUuid, readJsonBody } from '@/lib/utils'
 import type { Database } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -16,10 +17,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = await request.json()
-  const { target_user_id } = body
+  const { target_user_id } = await readJsonBody(request)
 
-  if (!target_user_id || typeof target_user_id !== 'string') {
+  if (!isUuid(target_user_id)) {
     return NextResponse.json({ error: 'target_user_id is required' }, { status: 400 })
   }
 
@@ -65,10 +65,9 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = await request.json()
-  const { target_user_id } = body
+  const { target_user_id } = await readJsonBody(request)
 
-  if (!target_user_id || typeof target_user_id !== 'string') {
+  if (!isUuid(target_user_id)) {
     return NextResponse.json({ error: 'target_user_id is required' }, { status: 400 })
   }
 

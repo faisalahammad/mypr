@@ -34,12 +34,16 @@ function formatRepoMonth(dateString: string): string {
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+// Render repo cards in pages so big profiles do not ship hundreds of cards at once
+const REPO_PAGE_SIZE = 24
+
 export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) {
   // Derived here so the server sends each PR once (in `timeline`) instead of three times
   const { repoGrid, timelineByMonth } = useMemo(() => deriveTimelineViews(model.timeline), [model.timeline])
   const [activeView, setActiveView] = useState<ProfileResultsView>('repos')
   const [copyToastVisible, setCopyToastVisible] = useState(false)
   const [expandedRepos, setExpandedRepos] = useState<Record<string, boolean>>({})
+  const [visibleRepoCount, setVisibleRepoCount] = useState(REPO_PAGE_SIZE)
   const [selectedMonthKey, setSelectedMonthKey] = useState(timelineByMonth[0]?.key ?? '')
 
   const { monthsByKey, yearTotals } = useMemo(() => {
@@ -138,7 +142,7 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
           <div className={styles.previewContent}>
             {activeView === 'repos' && (
               <div className={styles.repoGrid}>
-                {repoGrid.map((repo) => {
+                {repoGrid.slice(0, visibleRepoCount).map((repo) => {
                   const isExpanded = Boolean(expandedRepos[repo.fullName])
                   const hasMore = repo.pullRequestCount > 3
                   const visiblePullRequests = isExpanded ? repo.pullRequests : repo.pullRequests.slice(0, 3)
@@ -213,7 +217,7 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
                             className={styles.repoExpandButton}
                             onClick={() => toggleRepoExpanded(repo.fullName)}
                             aria-expanded={isExpanded}
-                            aria-label={isExpanded ? `Show fewer PRs for ${repo.fullName}` : `Show all PRs for ${repo.fullName}`}
+                            aria-label={isExpanded ? `Show less, ${repo.fullName}` : `Show all ${repo.pullRequestCount} PRs for ${repo.fullName}`}
                           >
                             {isExpanded ? (
                               <>
@@ -240,6 +244,15 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
                   )
                 })}
               </div>
+            )}
+            {activeView === 'repos' && repoGrid.length > visibleRepoCount && (
+              <button
+                type="button"
+                className={styles.showMoreRepos}
+                onClick={() => setVisibleRepoCount((count) => count + REPO_PAGE_SIZE)}
+              >
+                Show more repos ({repoGrid.length - visibleRepoCount} left)
+              </button>
             )}
 
             {activeView === 'summary' && (

@@ -89,7 +89,7 @@ export default function Header({ username: serverUsername, avatarUrl: serverAvat
       <AppShell className="flex h-14 items-center justify-between">
 
         {/* Logo */}
-        <Link href={username ? '/feed' : '/'} className="flex items-center gap-2 group">
+        <Link href={username ? '/feed' : '/'} className="flex items-center gap-2 group" aria-label="MyPR home">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary transition-opacity group-hover:opacity-80">
             <GitPullRequestArrow className="h-4 w-4 text-primary-foreground" />
           </div>

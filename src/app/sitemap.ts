@@ -13,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .order('github_username')
 
   const profiles = (data ?? []) as Array<{ github_username: string }>
+  const year = new Date().getUTCFullYear()
 
   return [
     { url: SITE_URL, changeFrequency: 'weekly', priority: 1 },
@@ -23,6 +24,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}/${profile.github_username}`,
       changeFrequency: 'daily' as const,
       priority: 0.7,
+    })),
+    ...profiles.map((profile) => ({
+      url: `${SITE_URL}/${profile.github_username}/${year}`,
+      changeFrequency: 'weekly' as const,
+      priority: 0.5,
     })),
   ]
 }

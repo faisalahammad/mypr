@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerUser } from "@/lib/supabase";
 import { getSiteStats } from "@/lib/site-stats";
+import { getShowcaseProfile, type ShowcaseProfile } from "@/lib/showcase";
+import Link from "next/link";
 import { buildAuthCallbackPath } from "@/lib/auth-redirect";
 import { GitHubLoginButton } from "@/components/auth/GitHubLoginButton";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,7 +15,6 @@ import {
   Activity,
   BookOpen,
   Code2,
-  Download,
   Filter,
   GitPullRequestArrow,
   Sparkles,
@@ -40,105 +41,57 @@ function GitHubIcon({ className }: { className?: string }) {
   );
 }
 
-function LogoMark() {
+// ─── Real profile preview ─────────────────────────────────────────────────────
+
+function ProfilePreview({ profile }: { profile: ShowcaseProfile }) {
+  const formatCount = (value: number) => value.toLocaleString("en-US");
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
-        <span className="font-mono text-xs font-bold text-primary-foreground">
-          M
+    <div className="mt-12 mx-auto max-w-2xl rounded-2xl gradient-border bg-card shadow-xl overflow-hidden text-left">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3 bg-secondary/60">
+        <span className="font-mono text-[11px] text-muted-foreground">
+          mypr.pro.bd/{profile.username}
         </span>
       </div>
-      <span className="font-mono text-sm font-semibold tracking-tight text-foreground">
-        MyPR
-      </span>
-    </div>
-  );
-}
 
-// ─── Browser Mockup ───────────────────────────────────────────────────────────
-
-const MOCK_BROWSER_PRS = [
-  {
-    repo: "wordpress/gutenberg",
-    title: "Fix taxonomy query when meta_query is empty",
-    additions: 84,
-    deletions: 12,
-    commits: 4,
-    color: "hsl(213 94% 58%)",
-  },
-  {
-    repo: "vercel/next.js",
-    title: "Improve error boundary fallback for async server components",
-    additions: 210,
-    deletions: 45,
-    commits: 6,
-    color: "hsl(262 83% 58%)",
-  },
-  {
-    repo: "pods-framework/pods",
-    title: "Add support for repeatable field groups in REST API",
-    additions: 133,
-    deletions: 22,
-    commits: 3,
-    color: "hsl(152 69% 45%)",
-  },
-];
-
-function BrowserMockup() {
-  return (
-    <div className="mt-12 mx-auto max-w-2xl rounded-2xl gradient-border bg-card shadow-xl overflow-hidden">
-      {/* Chrome bar */}
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3 bg-secondary/60">
-        <span className="h-3 w-3 rounded-full bg-[hsl(0,84%,60%,0.6)]" />
-        <span className="h-3 w-3 rounded-full bg-[hsl(45,90%,55%,0.6)]" />
-        <span className="h-3 w-3 rounded-full bg-[hsl(152,69%,45%,0.6)]" />
-        <div className="ml-4 flex-1 rounded-md bg-secondary/80 px-3 py-1">
-          <span className="font-mono text-[11px] text-muted-foreground">
-            mypr.pro.bd/faisalahammad
-          </span>
-        </div>
-      </div>
-
-      {/* PR cards */}
-      <div className="p-5 space-y-3">
-        {MOCK_BROWSER_PRS.map((pr) => (
-          <div
-            key={pr.repo}
-            className="rounded-xl border border-border p-4 text-left glow-card relative overflow-hidden"
-          >
-            <div
-              className="absolute top-0 left-0 w-1 h-full rounded-l-xl"
-              style={{ background: pr.color }}
-            />
-            <div className="pl-3">
-              <p className="font-mono text-[11px] text-muted-foreground">
-                {pr.repo}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-foreground">
-                {pr.title}
-              </p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <span className="font-mono text-xs text-[hsl(152,69%,45%)]">
-                  +{pr.additions}
-                </span>
-                <span className="font-mono text-xs text-destructive">
-                  −{pr.deletions}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  · {pr.commits} commits
-                </span>
-              </div>
-            </div>
+      <div className="p-5">
+        <div className="flex items-center gap-3">
+          {profile.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.avatarUrl} alt="" width={44} height={44} className="h-11 w-11 rounded-full" />
+          ) : null}
+          <div>
+            <p className="font-semibold text-foreground">{profile.displayName}</p>
+            <p className="text-sm text-muted-foreground">
+              {formatCount(profile.mergedThisYear)} merged PRs in {profile.year} across {formatCount(profile.reposThisYear)} repos
+            </p>
           </div>
-        ))}
+        </div>
+
+        <ul className="mt-5 space-y-3">
+          {profile.recent.map((pr) => (
+            <li key={pr.url} className="rounded-xl border border-border p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono text-[11px] text-muted-foreground">{pr.repo}</p>
+                {pr.landedInCore ? (
+                  <Badge variant="secondary" className="text-[10px]">Landed in core</Badge>
+                ) : null}
+              </div>
+              <a href={pr.url} target="_blank" rel="noopener noreferrer" className="mt-1 block text-sm font-semibold text-foreground hover:underline">
+                {pr.title}
+              </a>
+              <p className="mt-1.5 font-mono text-xs">
+                <span className="text-[hsl(152,60%,32%)]">+{formatCount(pr.additions)}</span>{" "}
+                <span className="text-destructive">−{formatCount(pr.deletions)}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
       </div>
 
-      {/* Download button inside mockup */}
-      <div className="px-6 pb-5 flex justify-center">
-        <div className={`flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg gradient-bg text-primary-foreground border-0 animate-gentle-pulse`}>
-          <Download className="h-4 w-4" />
-          Download PNG
-        </div>
+      <div className="px-5 pb-5">
+        <Link href={`/${profile.username}`} className={cn(buttonVariants({ variant: "outline" }), "w-full")}>
+          See the full profile
+        </Link>
       </div>
     </div>
   );
@@ -147,8 +100,7 @@ function BrowserMockup() {
 // ─── Marquee Strip ────────────────────────────────────────────────────────────
 
 const MARQUEE_ITEMS = [
-  "42,000+ PRs documented",
-  "Timeline downloads as PNG",
+  "Counts WordPress core work that landed through SVN",
   "Public profile for every developer",
   "Follow your favourite contributors",
   "Synced from GitHub automatically",
@@ -181,8 +133,30 @@ function MarqueeStrip() {
 
 // Canonical is set per page, not in the root layout, so profiles don't point here
 export const metadata: Metadata = {
+  title: { absolute: "MyPR: your merged pull requests, one public timeline" },
+  description:
+    "MyPR finds merged pull requests across all your repos, plus WordPress core work that landed through SVN, and turns them into one public timeline.",
   alternates: { canonical: "/" },
 };
+
+const SHOWCASE_USERNAME = "faisalahammad";
+
+const WP_PROFILES = ["huzaifaalmesbah", "faisalahammad", "akramulhasan"];
+
+const FAQ = [
+  {
+    q: "Does it count WordPress core commits?",
+    a: "Yes. WordPress core PRs on GitHub are closed, not merged, because the change lands through SVN. MyPR matches the Trac changeset and counts the PR as landed in core.",
+  },
+  {
+    q: "Which repos does it read?",
+    a: "Your public repos and the public repos you contributed to. You can hide any repo from your profile in Settings.",
+  },
+  {
+    q: "Is it free?",
+    a: "Yes. Sign in with GitHub and your timeline is public in about a minute.",
+  },
+];
 
 // Force dynamic rendering - don't statically generate during build
 export const dynamic = 'force-dynamic'
@@ -202,7 +176,10 @@ export default async function HomePage({
   const user = await getServerUser();
   if (user) redirect("/feed");
 
-  const stats = await getSiteStats();
+  const [stats, showcase] = await Promise.all([
+    getSiteStats(),
+    getShowcaseProfile(SHOWCASE_USERNAME),
+  ]);
   const formatCount = (value: number) => value.toLocaleString("en-US");
 
   return (
@@ -213,7 +190,7 @@ export default async function HomePage({
 
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
         {/* Exact structure from Lovable source (lC component) */}
-        <section className="relative flex min-h-screen items-center overflow-hidden">
+        <section className="relative flex items-center overflow-hidden lg:min-h-screen">
           {/* Blob backgrounds — exact positions/sizes/colours from source */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
             <div className="absolute -top-40 -left-40 w-96 h-96 rounded-full bg-[hsl(262,83%,58%,0.08)] blur-3xl animate-blob" />
@@ -221,7 +198,7 @@ export default async function HomePage({
             <div className="absolute -bottom-20 left-1/3 w-72 h-72 rounded-full bg-[hsl(172,66%,50%,0.06)] blur-3xl animate-blob-delay-4" />
           </div>
 
-          <div className="relative mx-auto grid max-w-[1320px] grid-cols-1 gap-12 px-6 py-24 lg:grid-cols-2 lg:gap-16">
+          <div className="relative mx-auto grid max-w-[1320px] grid-cols-1 gap-12 px-6 pt-10 pb-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
 
             {/* Left: copy + CTA */}
             <div className="flex flex-col justify-center">
@@ -230,21 +207,21 @@ export default async function HomePage({
               <div className="inline-flex items-center gap-2 w-fit rounded-full border border-border bg-card px-4 py-1.5 mb-6 shadow-sm">
                 <Sparkles className="h-3.5 w-3.5 text-primary" />
                 <span className="font-mono text-xs text-muted-foreground">
-                  Built for developers who ship
+                  Built for open source contributors
                 </span>
               </div>
 
               {/* Headline — "Login with GitHub, " plain + gradient-text span */}
               <h1 className="font-heading text-4xl font-bold leading-tight text-foreground sm:text-5xl lg:text-[3.5rem] xl:text-[4rem] xl:leading-[1.1]">
-                Login with GitHub,{" "}
+                Every PR you shipped.{" "}
                 <span className="gradient-text">
-                  start building your timeline.
+                  Even the ones GitHub calls closed.
                 </span>
               </h1>
 
               {/* Subtitle */}
               <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground">
-                Every merged PR you have ever shipped, in one place. Documented, shareable, and connected to the open source community.
+                MyPR finds merged pull requests across all your repos, plus WordPress core work that landed through SVN, and turns them into one public timeline.
               </p>
 
               {/* CTA — gradient-bg button exact from source */}
@@ -463,33 +440,96 @@ export default async function HomePage({
           </div>
         </section>
 
-        {/* ── Screenshot Download Demo ──────────────────────────────────────── */}
-        <section id="share" className="py-28 bg-secondary/80 relative overflow-hidden">
-          {/* Decorative blobs */}
-          <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-            <div className="absolute top-20 right-10 w-60 h-60 rounded-full bg-[hsl(262,83%,58%,0.05)] blur-3xl" />
-            <div className="absolute bottom-10 left-10 w-48 h-48 rounded-full bg-[hsl(330,80%,60%,0.05)] blur-3xl" />
-          </div>
+        {/* ── Real profile ──────────────────────────────────────────────────── */}
+        {showcase ? (
+          <section id="example" className="py-28 bg-secondary/80">
+            <div className="mx-auto max-w-4xl px-6 text-center">
+              <FadeUp>
+                <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground">
+                  A real profile,{" "}
+                  <span className="gradient-text">not a mockup</span>
+                </h2>
+                <p className="mt-4 text-muted-foreground max-w-md mx-auto">
+                  Live numbers from a MyPR profile, updated every hour.
+                </p>
+              </FadeUp>
+              <FadeUp delay={0.2}>
+                <ProfilePreview profile={showcase} />
+              </FadeUp>
+            </div>
+          </section>
+        ) : null}
 
-          <div className="relative mx-auto max-w-4xl px-6 text-center">
+        {/* ── WordPress ─────────────────────────────────────────────────────── */}
+        <section id="wordpress" className="border-b border-border py-28">
+          <div className="mx-auto max-w-[1320px] px-6">
             <FadeUp>
-              <Badge className="gradient-bg text-primary-foreground border-0 font-mono text-xs px-3 py-1 inline-flex items-center gap-1">
-                <Download className="h-3 w-3 mr-1" />
-                SHARE
-              </Badge>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground mt-5">
-                Share your work{" "}
-                <span className="gradient-text">in one click</span>
+              <h2 className="mb-12 text-center text-3xl font-bold tracking-tight lg:text-4xl">
+                Built for <span className="gradient-text">WordPress contributors</span>
               </h2>
-              <p className="mt-4 text-muted-foreground max-w-md mx-auto">
-                Download your PR timeline as a beautiful image and share it on
-                LinkedIn, Twitter, or anywhere.
-              </p>
             </FadeUp>
-            <FadeUp delay={0.2}>
-              <BrowserMockup />
-            </FadeUp>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+              {[
+                {
+                  label: "Counts work that landed through SVN",
+                  body: "Core PRs close on GitHub when a committer lands them in SVN. MyPR matches the Trac changeset and counts them as merged.",
+                },
+                {
+                  label: "Grouped by repo",
+                  body: "Core, Gutenberg, WooCommerce and your plugins, each with its own count, so people see where you put your time.",
+                },
+                {
+                  label: "One public link",
+                  body: "Add it to a job application or a Make WordPress profile. It stays up to date on its own.",
+                },
+              ].map(({ label, body }) => (
+                <div key={label} className="rounded-xl border border-border bg-card p-6 shadow-sm">
+                  <p className="mb-2 text-base font-semibold text-foreground">{label}</p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{body}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-10 text-center text-sm text-muted-foreground">
+              See it on real profiles:{" "}
+              {WP_PROFILES.map((name, i) => (
+                <span key={name}>
+                  {i > 0 ? ", " : null}
+                  <Link href={`/${name}`} className="font-medium text-foreground underline underline-offset-4">
+                    {name}
+                  </Link>
+                </span>
+              ))}
+            </p>
           </div>
+        </section>
+
+        {/* ── FAQ ───────────────────────────────────────────────────────────── */}
+        <section id="faq" className="border-b border-border py-28">
+          <div className="mx-auto max-w-3xl px-6">
+            <h2 className="mb-10 text-center text-3xl font-bold tracking-tight">Questions</h2>
+            <dl className="space-y-8">
+              {FAQ.map(({ q, a }) => (
+                <div key={q}>
+                  <dt className="text-base font-semibold text-foreground">{q}</dt>
+                  <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">{a}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: FAQ.map(({ q, a }) => ({
+                  "@type": "Question",
+                  name: q,
+                  acceptedAnswer: { "@type": "Answer", text: a },
+                })),
+              }),
+            }}
+          />
         </section>
 
         {/* ── Final CTA ─────────────────────────────────────────────────────── */}

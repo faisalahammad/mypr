@@ -202,17 +202,17 @@ describe('ProfileResults', () => {
 
     expect(screen.queryByText('Tune cache tags')).not.toBeInTheDocument()
 
-    const expandButton = screen.getByRole('button', { name: /show all prs for vercel\/next\.js/i })
+    const expandButton = screen.getByRole('button', { name: /show all \d+ prs for vercel\/next\.js/i })
     fireEvent.click(expandButton)
 
     expect(screen.getByText(/Tune cache tags/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /show fewer prs for vercel\/next\.js/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /show less, vercel\/next\.js/i })).toBeInTheDocument()
   })
 
   it('does not show an expand toggle for repos with 3 or fewer PRs', () => {
     render(<ProfileResults model={model} />)
 
-    expect(screen.queryByRole('button', { name: /show all prs for openai\/docs/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /show all \d+ prs for openai\/docs/i })).not.toBeInTheDocument()
   })
 
   it('renders repo grid PR titles followed by the PR number', () => {
@@ -233,4 +233,22 @@ describe('ProfileResults', () => {
     const docsCard = screen.getByText('docs').closest('article') as HTMLElement
     expect(docsCard).toHaveTextContent('1 merged · last Apr 2026 · +1.5K -200')
   })
+
+  it('shows 24 repo cards first and loads more on click', () => {
+    const manyRepos: ProfileResultsModel['timeline'] = Array.from({ length: 30 }, (_, i) => ({
+      id: `pr-${i}`,
+      title: `PR ${i}`,
+      number: i,
+      repoFullName: `org/repo-${i}`,
+      url: `https://github.com/org/repo-${i}/pull/${i}`,
+      mergedAt: '2026-04-01T10:00:00.000Z',
+    }))
+    const { container } = render(<ProfileResults model={{ ...model, timeline: manyRepos }} />)
+
+    expect(container.querySelectorAll('article')).toHaveLength(24)
+    fireEvent.click(screen.getByRole('button', { name: /show more repos \(6 left\)/i }))
+    expect(container.querySelectorAll('article')).toHaveLength(30)
+    expect(screen.queryByRole('button', { name: /show more repos/i })).not.toBeInTheDocument()
+  })
+
 })

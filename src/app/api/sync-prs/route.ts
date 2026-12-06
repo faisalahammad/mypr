@@ -3,6 +3,9 @@ import { syncUserPRs, type SyncResult } from '@/lib/sync-user'
 import type { SyncProgressEvent } from '@/lib/github'
 import { NextRequest, NextResponse } from 'next/server'
 
+// One manual sync per user per minute; a sync calls the GitHub API many times
+const SYNC_COOLDOWN_MS = 60_000
+
 function getSyncMessage(result: SyncResult): string {
   return result.synced === 0
     ? 'You are up to date. No new merged pull requests found.'
@@ -22,8 +25,25 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const serviceClient = createSupabaseServiceClient()
+    const { data: lastSync } = await serviceClient
+      .from('sync_metadata')
+      .select('updated_at')
+      .eq('user_id', session.user.id)
+      .maybeSingle()
+    const lastSyncedAt = (lastSync as { updated_at: string | null } | null)?.updated_at
+    const waitMs = lastSyncedAt ? Date.parse(lastSyncedAt) + SYNC_COOLDOWN_MS - Date.now() : 0
+
+    if (waitMs > 0) {
+      const seconds = Math.ceil(waitMs / 1000)
+      return NextResponse.json(
+        { error: 'Too many requests', message: `You just synced. Try again in ${seconds} seconds.` },
+        { status: 429, headers: { 'Retry-After': String(seconds) } }
+      )
+    }
+
     // The token column is only readable by the service role
-    const { data: profile, error: profileError } = await createSupabaseServiceClient()
+    const { data: profile, error: profileError } = await serviceClient
       .from('profiles')
       .select('github_username, github_access_token')
       .eq('id', session.user.id)

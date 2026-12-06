@@ -21,6 +21,15 @@ const CHANGELOG: ChangelogEntry[] = [
   {
     date: 'December 6, 2026',
     items: [
+      'New: your year in review. Open "2026 in review" on any profile for a 10-slide story of your year: total PRs, best month, biggest day, streak, top repos, PRs landed in WordPress core, lines changed, and your first PR. The last slide is a card you can share or download as a PNG, and it is also the preview image when the link is shared',
+      'Profile page titles no longer say "MyPR" twice',
+      'Big profiles load faster: repo cards now show 24 at a time with a Show more button, and the activity grid sends much less code',
+      'The Sync button can be used once a minute, and it tells you how long to wait',
+      'Security: the site now sends standard browser security headers and rejects malformed requests',
+      'The homepage has a new headline and shows a real, live MyPR profile instead of a mockup, plus a section for WordPress contributors and a short FAQ',
+      'Gray text is a little darker and easier to read, and buttons for screen readers now say what they show',
+      'On phones, the activity grid opens at the latest weeks, and the homepage no longer starts with a big empty gap',
+      'Link previews in Slack, LinkedIn, Discord and AI tools now always get the page title and description, and profile previews say how many PRs you merged',
       'Security: your GitHub sign-in token is no longer readable from outside the app, and profiles, PRs and repos can only be changed by MyPR\'s own sync. Please sign in again',
       'The homepage now shows real totals for merged PRs, developers and PRs landed in WordPress core',
       'Profile pages now show up properly in search engines, and the site has a real robots.txt and sitemap',
