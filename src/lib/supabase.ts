@@ -123,6 +123,8 @@ export interface Database {
           additions: number
           deletions: number
           commits_count: number
+          merged_via: 'github' | 'upstream_changeset'
+          upstream_ref: string | null
           is_approved: boolean
           reaction_counts: Record<'love' | 'thumbsup' | 'informative' | 'support' | 'funny', number>
           synced_at: string
@@ -139,6 +141,8 @@ export interface Database {
           additions?: number
           deletions?: number
           commits_count?: number
+          merged_via?: 'github' | 'upstream_changeset'
+          upstream_ref?: string | null
           is_approved?: boolean
           reaction_counts?: Record<'love' | 'thumbsup' | 'informative' | 'support' | 'funny', number>
           synced_at?: string
@@ -155,6 +159,8 @@ export interface Database {
           additions?: number
           deletions?: number
           commits_count?: number
+          merged_via?: 'github' | 'upstream_changeset'
+          upstream_ref?: string | null
           is_approved?: boolean
           reaction_counts?: Record<'love' | 'thumbsup' | 'informative' | 'support' | 'funny', number>
           synced_at?: string

@@ -36,6 +36,8 @@ export interface PullRequest {
   additions: number
   deletions: number
   commits_count: number
+  /** Changeset URL when the PR landed upstream outside GitHub */
+  upstream_ref?: string | null
   synced_at: string
   source?: 'followed' | 'suggested'
 }

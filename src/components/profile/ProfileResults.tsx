@@ -360,6 +360,7 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
                           </div>
                           <div className={styles.timelineMeta}>
                             PR #{entry.number} · {formatTimelineDate(entry.mergedAt)}
+                            {entry.upstreamRef ? ' · Landed in core' : ''}
                           </div>
                         </a>
                       </div>

@@ -190,6 +190,9 @@ export interface MergedPR {
   additions: number
   deletions: number
   commits: number
+  /** Set for PRs that landed outside GitHub (e.g. WordPress core via SVN) */
+  merged_via?: 'upstream_changeset'
+  upstream_ref?: string
 }
 
 export interface RepoWithPRs {
@@ -201,6 +204,116 @@ export interface RepoWithPRs {
 
 // Identifies a PR across repos, e.g. "owner/repo#123"
 export const getPRKey = (repoFullName: string, prNumber: number) => `${repoFullName}#${prNumber}`
+
+// Repos that mirror an SVN upstream: PRs there are closed, never merged, once a committer lands them
+export const UPSTREAM_MIRROR_REPOS = ['WordPress/wordpress-develop']
+
+interface UpstreamLanding {
+  merged_at: string
+  upstream_ref: string
+}
+
+const CHANGESET_URL_RE = /https:\/\/core\.trac\.wordpress\.org\/changeset\/(\d+)/
+const MAINTAINER_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
+
+const changesetUrl = (rev: string) => `https://core.trac.wordpress.org/changeset/${rev}`
+
+// Tier 1: a maintainer's comment on the PR links the changeset it landed in
+const findLandingInComments = async (
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  prNumber: number
+): Promise<UpstreamLanding | null> => {
+  const { data } = await octokit.request('GET /repos/{owner}/{repo}/issues/{issue_number}/comments', {
+    owner,
+    repo,
+    issue_number: prNumber,
+    per_page: 100,
+    headers: { 'X-GitHub-Api-Version': '2022-11-28' }
+  })
+  const comments = data as Array<{ body?: string; created_at: string; author_association: string }>
+  for (const comment of comments) {
+    if (!MAINTAINER_ASSOCIATIONS.has(comment.author_association)) continue
+    const match = comment.body?.match(CHANGESET_URL_RE)
+    if (match) return { merged_at: comment.created_at, upstream_ref: changesetUrl(match[1]) }
+  }
+  return null
+}
+
+// Tier 2: a commit message in the mirror references the PR URL ("Merges .../pull/N to /trunk")
+const findLandingInCommits = async (
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  prNumber: number
+): Promise<UpstreamLanding | null> => {
+  const { data } = await octokit.request('GET /search/commits', {
+    q: `repo:${owner}/${repo} "pull/${prNumber}"`,
+    per_page: 10,
+    headers: { 'X-GitHub-Api-Version': '2022-11-28' }
+  })
+  const items = (data as { items?: Array<{
+    html_url: string
+    commit: { message: string; committer?: { date?: string } | null }
+  }> }).items ?? []
+  const prUrlRe = new RegExp(`/${owner}/${repo}/pull/${prNumber}(?!\\d)`, 'i')
+  for (const item of items) {
+    if (!prUrlRe.test(item.commit.message)) continue
+    const date = item.commit.committer?.date
+    if (!date) continue
+    const rev = item.commit.message.match(/(?:trunk|branches\/[^@\s]+)@(\d+)/)?.[1]
+    return { merged_at: date, upstream_ref: rev ? changesetUrl(rev) : item.html_url }
+  }
+  return null
+}
+
+// Never throws: a failed lookup just leaves the PR as closed
+const findUpstreamLanding = async (
+  octokit: Octokit,
+  repoFullName: string,
+  prNumber: number
+): Promise<UpstreamLanding | null> => {
+  const [owner, repo] = repoFullName.split('/')
+  try {
+    const fromComment = await findLandingInComments(octokit, owner, repo, prNumber)
+    if (fromComment) return fromComment
+  } catch {
+    // fall through to the commit search
+  }
+  try {
+    return await findLandingInCommits(octokit, owner, repo, prNumber)
+  } catch {
+    return null
+  }
+}
+
+// Closed-but-unmerged PRs by the user in mirror repos that were not cached yet
+const searchUpstreamLandedPRs = async (
+  octokit: Octokit,
+  username: string,
+  skipPRs: ReadonlySet<string>
+): Promise<Array<{ item: GitHubSearchPR; landing: UpstreamLanding }>> => {
+  const found: Array<{ item: GitHubSearchPR; landing: UpstreamLanding }> = []
+  for (const mirror of UPSTREAM_MIRROR_REPOS) {
+    // ponytail: first 100 closed PRs per mirror only, raise if a user has more
+    const { data } = await octokit.request('GET /search/issues', {
+      q: `type:pr author:${username} is:closed is:unmerged repo:${mirror}`,
+      sort: 'created',
+      order: 'desc',
+      per_page: 100,
+      headers: { 'X-GitHub-Api-Version': '2022-11-28' }
+    })
+    const items = (data.items as GitHubSearchPR[]).filter(
+      (item) => !item.pull_request?.merged_at && !skipPRs.has(getPRKey(mirror, item.number))
+    )
+    for (const item of items) {
+      const landing = await findUpstreamLanding(octokit, mirror, item.number)
+      if (landing) found.push({ item, landing })
+    }
+  }
+  return found
+}
 
 /**
  * PRs whose getPRKey is in skipPRs are left out before their details are
@@ -277,6 +390,22 @@ export const searchMergedPRs = async (
     !skipPRs.has(getPRKey(extractRepoName(item.repository_url), item.number))
   )
 
+  // PRs closed on GitHub but landed upstream count as merged on their landing date
+  const upstreamRefs = new Map<string, string>()
+  try {
+    for (const { item, landing } of await searchUpstreamLandedPRs(octokit, username, skipPRs)) {
+      const repoName = extractRepoName(item.repository_url)
+      upstreamRefs.set(getPRKey(repoName, item.number), landing.upstream_ref)
+      mergedItems.push({ ...item, pull_request: { merged_at: landing.merged_at } })
+    }
+  } catch {
+    // upstream detection is best effort, the GitHub-merged PRs still sync
+  }
+  const upstreamFields = (repoFullName: string, prNumber: number) => {
+    const upstream_ref = upstreamRefs.get(getPRKey(repoFullName, prNumber))
+    return upstream_ref ? { merged_via: 'upstream_changeset' as const, upstream_ref } : {}
+  }
+
   // Fetch PR details (additions/deletions/commits) in parallel batches
   // We batch to avoid flooding the API
   const BATCH_SIZE = 10
@@ -308,6 +437,7 @@ export const searchMergedPRs = async (
             additions: (prDetail as GitHubPRDetail).additions ?? 0,
             deletions: (prDetail as GitHubPRDetail).deletions ?? 0,
             commits: (prDetail as GitHubPRDetail).commits ?? 0,
+            ...upstreamFields(repoFullName, item.number),
           } as MergedPR
         } catch {
           // If detail fetch fails, still include the PR with 0 stats
@@ -321,6 +451,7 @@ export const searchMergedPRs = async (
             additions: 0,
             deletions: 0,
             commits: 0,
+            ...upstreamFields(repoFullName, item.number),
           } as MergedPR
         }
       })

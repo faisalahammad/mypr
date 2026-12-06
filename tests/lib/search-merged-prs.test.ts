@@ -99,7 +99,8 @@ describe('searchMergedPRs', () => {
 
     const searchQueries = mockRequest.mock.calls
       .filter(([route]) => route === 'GET /search/issues')
-      .map(([, params]) => params.q)
+      .map(([, params]) => params.q as string)
+      .filter((q) => !q.includes('is:unmerged')) // upstream-landed lookup is covered in upstream-landed-prs.test.ts
     expect(searchQueries).toHaveLength(11)
     expect(searchQueries[10]).toMatch(/created:</)
     expect(repos.map((r) => r.repo_full_name).sort()).toEqual(['new/repo', 'old/repo'])

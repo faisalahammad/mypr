@@ -21,6 +21,7 @@ const CHANGELOG: ChangelogEntry[] = [
   {
     date: 'December 6, 2026',
     items: [
+      'WordPress core PRs that were closed on GitHub but committed to core now count as merged. They show up on your profile on the date they landed, with a "Landed in core" tag',
       'Explore now lists every developer A-Z by name, with sorting by most PRs, recent activity or newest, filters for Has PRs, Active this month and Following, letter-range filters (A–E, F–J and so on), and numbered pages',
       'Repo cards on profiles have a new look: the owner\'s avatar, merged PR count, last merge month, and lines added and removed for that repo',
       'Settings sorts repositories by owner name first, then repo name',

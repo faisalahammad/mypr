@@ -140,6 +140,8 @@ export async function syncUserPRs(
         additions: pr.additions,
         deletions: pr.deletions,
         commits_count: pr.commits,
+        merged_via: pr.merged_via ?? 'github',
+        upstream_ref: pr.upstream_ref ?? null,
         is_approved: true,
         synced_at: now,
       } as Database['public']['Tables']['pull_requests']['Insert']))

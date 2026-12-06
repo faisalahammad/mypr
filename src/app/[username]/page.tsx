@@ -82,6 +82,7 @@ async function getPublicProfileResultsData(username: string) {
       additions: number
       deletions: number
       commits_count: number
+      upstream_ref?: string | null
       synced_at: string
     }>),
     buildActiveRepoLookup(activeRepoList.map(({ user_id, repo_full_name }) => ({ user_id, repo_full_name })))

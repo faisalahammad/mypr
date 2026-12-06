@@ -54,6 +54,7 @@ export interface ProfileResultsModel {
     repoFullName: string
     url: string
     mergedAt: string
+    upstreamRef?: string | null
     additions?: number
     deletions?: number
   }>
@@ -67,6 +68,7 @@ export interface ProfileResultsModel {
       repoFullName: string
       url: string
       mergedAt: string
+      upstreamRef?: string | null
     }>
   }>
 }
@@ -189,6 +191,7 @@ export function buildProfileResultsModel({
       repoFullName: pr.repo_full_name,
       url: pr.pr_url,
       mergedAt: pr.merged_at,
+      upstreamRef: pr.upstream_ref ?? null,
       additions: pr.additions ?? 0,
       deletions: pr.deletions ?? 0,
     }))
