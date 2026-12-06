@@ -283,6 +283,9 @@
 .story-bar { transform-box: fill-box; transform-origin: bottom; animation: story-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .story-ticker { animation: marquee 12s linear infinite; }
 
+/* Used while saving the final card as an image */
+.story-static, .story-static * { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .story-fill, .story-in > *, .story-pop, .story-bar, .story-ticker { animation: none; }
 }

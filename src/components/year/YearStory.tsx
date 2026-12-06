@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Download, Share2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MONTH_NAMES, WEEKDAY_NAMES, type YearReview, type YearReviewPRCard } from '@/lib/year-review-stats'
 
@@ -121,7 +121,7 @@ function BentoTile({ label, value, className }: { label: string; value: string; 
 }
 
 /** The final card, built from real elements so it fits any screen */
-function BentoCard({ username, avatarUrl, review }: YearStoryProps) {
+function BentoCard({ username, avatarUrl, review, cardRef }: YearStoryProps & { cardRef: RefObject<HTMLDivElement | null> }) {
   const topRepo = review.topRepos[0]
   const peak = Math.max(1, ...review.months)
   const linesTotal = Math.max(1, review.linesAdded + review.linesRemoved)
@@ -129,7 +129,7 @@ function BentoCard({ username, avatarUrl, review }: YearStoryProps) {
   const net = review.linesAdded - review.linesRemoved
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto">
+    <div ref={cardRef} className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto">
       <div className="flex items-center gap-3">
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -172,8 +172,8 @@ function BentoCard({ username, avatarUrl, review }: YearStoryProps) {
           </span>
         </div>
         <svg viewBox="0 0 100 2" preserveAspectRatio="none" className="mt-2 h-1.5 w-full" aria-hidden="true">
-          <rect width="100" height="2" rx="1" className="fill-[#ff5a5a]" />
-          <rect width={addedWidth} height="2" rx="1" className="fill-[#4ade5a]" />
+          <rect width="100" height="2" rx="1" fill="#ff5a5a" />
+          <rect width={addedWidth} height="2" rx="1" fill="#4ade5a" />
         </svg>
         <div className="mt-1.5 flex justify-between text-[10px]">
           <span className="text-[#7dff9b]">+{fmt(review.linesAdded)}</span>
@@ -196,29 +196,38 @@ function BentoCard({ username, avatarUrl, review }: YearStoryProps) {
 export function YearStory({ username, displayName, avatarUrl, review }: YearStoryProps) {
   const firstName = displayName.split(' ')[0]
   const { year } = review
-  const [copied, setCopied] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
   const [held, setHeld] = useState(false)
   const downAt = useRef(0)
 
-  const imageUrl = `/${username}/${year}/opengraph-image`
 
-  const handleShare = async () => {
-    const pageUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin}/${username}/${year}`
-    const text = `My ${year} in pull requests: ${fmt(review.total)} merged across ${plural(review.repos, 'repo')}.`
+  const handleDownload = async () => {
+    const node = cardRef.current
+    if (!node || saving) return
+    setSaving(true)
     try {
-      if (navigator.share) {
-        await navigator.share({ title: `${firstName}'s ${year} on MyPR`, text, url: pageUrl })
-        return
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${pageUrl}`)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      const { toPng } = await import('html-to-image')
+      // Entry animations would restart at opacity 0 in the cloned copy
+      node.classList.add('story-static')
+      const dataUrl = await toPng(node, {
+        pixelRatio: 3,
+        backgroundColor: '#1b2a8c',
+        cacheBust: true,
+        width: node.clientWidth + 48,
+        height: node.clientHeight + 48,
+        style: { padding: '24px', boxSizing: 'border-box' },
+      }).finally(() => node.classList.remove('story-static'))
+      const link = document.createElement('a')
+      link.href = dataUrl
+      link.download = `mypr-${username}-${year}.png`
+      link.click()
     } catch {
-      window.prompt('Copy this link', pageUrl)
+      setSaveFailed(true)
+      setTimeout(() => setSaveFailed(false), 3000)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -426,17 +435,11 @@ export function YearStory({ username, displayName, avatarUrl, review }: YearStor
       theme: 'blue',
       content: (
         <>
-          <BentoCard username={username} displayName={displayName} avatarUrl={avatarUrl} review={review} />
-          <div className="grid shrink-0 grid-cols-[1fr_auto] gap-2">
-            <button type="button" onClick={handleShare} className="flex items-center justify-center gap-2 rounded-full bg-white py-3.5 font-bold text-[#111]">
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-              {copied ? 'Link copied' : 'Share my year'}
-            </button>
-            <a href={imageUrl} download={`mypr-${username}-${year}.png`} className="flex items-center justify-center gap-2 rounded-full border border-white/40 px-5 py-3.5 font-bold">
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">PNG</span>
-            </a>
-          </div>
+          <BentoCard username={username} displayName={displayName} avatarUrl={avatarUrl} review={review} cardRef={cardRef} />
+          <button type="button" onClick={handleDownload} disabled={saving} className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-white py-3.5 font-bold text-[#111] disabled:opacity-70">
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {saveFailed ? 'Could not save, try again' : saving ? 'Saving…' : 'Download my card'}
+          </button>
         </>
       ),
     })
