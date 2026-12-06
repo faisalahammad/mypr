@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Share2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Share2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { heatColumns, heatLevel, MONTH_NAMES, WEEKDAY_NAMES, type YearReview, type YearReviewPRCard } from '@/lib/year-review-stats'
+import { MONTH_NAMES, WEEKDAY_NAMES, type YearReview, type YearReviewPRCard } from '@/lib/year-review-stats'
 
 interface YearStoryProps {
   username: string
@@ -28,8 +28,7 @@ const BAR_DELAY = [
   '[animation-delay:200ms]', '[animation-delay:250ms]', '[animation-delay:300ms]', '[animation-delay:350ms]',
   '[animation-delay:400ms]', '[animation-delay:450ms]', '[animation-delay:500ms]', '[animation-delay:550ms]',
 ]
-const MINI_BAR_HEIGHT = ['h-1', 'h-2', 'h-3', 'h-4', 'h-6', 'h-8', 'h-10', 'h-12', 'h-14']
-const HEAT_CLASS = ['bg-white/10', 'bg-[#1f6b33]', 'bg-[#2fa84b]', 'bg-[#3ddc58]', 'bg-[#b6ff8a]']
+const MINI_BAR_HEIGHT = ['h-1', 'h-2', 'h-3', 'h-4', 'h-5', 'h-6', 'h-8', 'h-9', 'h-10']
 
 const BIG = 'text-[104px] font-extrabold leading-[0.9] tracking-tighter'
 const HEADLINE = 'text-[44px] font-extrabold leading-none tracking-tight'
@@ -122,7 +121,7 @@ function BentoTile({ label, value, className }: { label: string; value: string; 
 }
 
 /** The final card, built from real elements so it fits any screen */
-function BentoCard({ username, displayName, avatarUrl, review }: YearStoryProps) {
+function BentoCard({ username, avatarUrl, review }: YearStoryProps) {
   const topRepo = review.topRepos[0]
   const peak = Math.max(1, ...review.months)
   const linesTotal = Math.max(1, review.linesAdded + review.linesRemoved)
@@ -145,26 +144,26 @@ function BentoCard({ username, displayName, avatarUrl, review }: YearStoryProps)
         </div>
       </div>
 
-      <div className="flex flex-col rounded-2xl bg-[#dff35a] p-3.5 text-[#111]">
+      <div className="flex flex-col rounded-2xl bg-[#dff35a] p-3 text-[#111]">
         <span className="text-[9px] uppercase tracking-[0.14em] opacity-70">Merged PRs</span>
-        <span className="story-pop mt-1 text-[76px] font-extrabold leading-[0.85] tracking-tighter" aria-label={`${fmt(review.total)} merged pull requests in ${review.year}`}>
+        <span className="story-pop mt-1 text-[64px] font-extrabold leading-[0.85] tracking-tighter" aria-label={`${fmt(review.total)} merged pull requests in ${review.year}`}>
           {fmt(review.total)}
         </span>
-        <div className="mt-3 flex h-14 items-end gap-1" aria-hidden="true">
+        <div className="mt-2 flex h-10 items-end gap-1 [@media(max-height:620px)]:hidden" aria-hidden="true">
           {review.months.map((value, i) => (
             <i key={i} className={cn('flex-1 rounded-sm', MINI_BAR_HEIGHT[Math.round((value / peak) * 8)], i === review.bestMonth ? 'bg-[#111]' : 'bg-[#111]/30')} />
           ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid min-h-36 flex-1 grid-cols-2 grid-rows-2 gap-2.5">
         <BentoTile label="Streak" value={`${review.longestStreak}d`} className="bg-[#ee66b4] text-[#111]" />
         <BentoTile label="Best month" value={MONTH_NAMES[review.bestMonth].slice(0, 3)} className="bg-[#c9b6ff] text-[#111]" />
         <BentoTile label="Best day" value={WEEKDAY_NAMES[review.bestWeekday].slice(0, 3)} className="bg-[#f07a30] text-[#111]" />
         <BentoTile label="Repos" value={fmt(review.repos)} className="bg-[#3a3cff] text-white" />
       </div>
 
-      <div className="rounded-2xl border border-white/30 p-3">
+      <div className="rounded-2xl border border-white/30 p-2.5">
         <div className="flex items-baseline justify-between text-[9px] uppercase tracking-[0.14em] text-white/70">
           <span>Lines</span>
           <span className="text-sm font-bold normal-case tracking-normal text-white">
@@ -183,24 +182,13 @@ function BentoCard({ username, displayName, avatarUrl, review }: YearStoryProps)
       </div>
 
       {topRepo ? (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/30 p-3">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/30 px-3 py-2.5 [@media(max-height:660px)]:hidden">
           <span className="text-[9px] uppercase tracking-[0.14em] text-white/70">Top repo</span>
           <span className="truncate text-sm font-bold">
             {topRepo.name} · {topRepo.count}
           </span>
         </div>
       ) : null}
-
-      <div className="grid grid-flow-col grid-cols-[repeat(53,minmax(0,1fr))] grid-rows-7 gap-[2px]" aria-hidden="true">
-        {heatColumns(review.year, review.daily).flatMap((column, c) =>
-          column.map((count, r) => <i key={`${c}-${r}`} className={cn('aspect-square rounded-[1px]', count === null ? 'bg-transparent' : HEAT_CLASS[heatLevel(count)])} />)
-        )}
-      </div>
-
-      <p className="text-center font-mono text-[11px] text-white/60">
-        mypr.pro.bd/{username}
-        <span className="sr-only"> year in review for {displayName}</span>
-      </p>
     </div>
   )
 }
@@ -212,16 +200,26 @@ export function YearStory({ username, displayName, avatarUrl, review }: YearStor
   const [held, setHeld] = useState(false)
   const downAt = useRef(0)
 
+  const imageUrl = `/${username}/${year}/opengraph-image`
+
   const handleShare = async () => {
-    const shareUrl = window.location.href
+    const pageUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin}/${username}/${year}`
     const text = `My ${year} in pull requests: ${fmt(review.total)} merged across ${plural(review.repos, 'repo')}.`
-    if (navigator.share) {
-      await navigator.share({ title: `${firstName}'s ${year} on MyPR`, text, url: shareUrl }).catch(() => undefined)
-      return
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${firstName}'s ${year} on MyPR`, text, url: pageUrl })
+        return
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
     }
-    await navigator.clipboard.writeText(`${text} ${shareUrl}`)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(`${text} ${pageUrl}`)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt('Copy this link', pageUrl)
+    }
   }
 
   const slides: Array<{ key: string; theme: Theme; content: ReactNode }> = []
@@ -429,10 +427,16 @@ export function YearStory({ username, displayName, avatarUrl, review }: YearStor
       content: (
         <>
           <BentoCard username={username} displayName={displayName} avatarUrl={avatarUrl} review={review} />
-          <button type="button" onClick={handleShare} className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-white py-3.5 font-bold text-[#111]">
-            <Share2 className="h-4 w-4" aria-hidden="true" />
-            {copied ? 'Link copied' : 'Share my year'}
-          </button>
+          <div className="grid shrink-0 grid-cols-[1fr_auto] gap-2">
+            <button type="button" onClick={handleShare} className="flex items-center justify-center gap-2 rounded-full bg-white py-3.5 font-bold text-[#111]">
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              {copied ? 'Link copied' : 'Share my year'}
+            </button>
+            <a href={imageUrl} download={`mypr-${username}-${year}.png`} className="flex items-center justify-center gap-2 rounded-full border border-white/40 px-5 py-3.5 font-bold">
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">PNG</span>
+            </a>
+          </div>
         </>
       ),
     })
