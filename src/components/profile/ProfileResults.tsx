@@ -213,7 +213,7 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
                             className={styles.repoExpandButton}
                             onClick={() => toggleRepoExpanded(repo.fullName)}
                             aria-expanded={isExpanded}
-                            aria-label={isExpanded ? `Show fewer PRs for ${repo.fullName}` : `Show all PRs for ${repo.fullName}`}
+                            aria-label={isExpanded ? `Show less, ${repo.fullName}` : `Show all ${repo.pullRequestCount} PRs for ${repo.fullName}`}
                           >
                             {isExpanded ? (
                               <>

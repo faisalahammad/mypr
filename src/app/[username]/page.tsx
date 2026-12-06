@@ -150,8 +150,29 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
     isFollowing = Boolean(follow)
   }
 
+  const { identity, counts } = publicProfileResults.model
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://mypr.pro.bd'
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: `${appUrl}/${identity.username}`,
+    mainEntity: {
+      '@type': 'Person',
+      name: identity.displayName,
+      alternateName: identity.username,
+      image: identity.avatarUrl ?? undefined,
+      sameAs: [`https://github.com/${identity.username}`],
+      description: `${counts.mergedPRs} merged pull requests across ${counts.repos} repositories.`,
+    },
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <script
+        type="application/ld+json"
+        // Escape "<" so user-controlled names cannot close the script tag
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
       <Header
         username={currentUserProfile?.github_username ?? null}
         avatarUrl={currentUserProfile?.github_avatar_url ?? null}
@@ -188,7 +209,9 @@ export async function generateMetadata({ params }: ProfilePageProps) {
 
   const displayName = profile.display_name || profile.github_username
   const title = `${displayName} (@${profile.github_username}) | MyPR`
-  const description = `View ${displayName}'s pull request portfolio on MyPR.`
+  const { mergedPRs, repos } = profileResults.model.counts
+  const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+  const description = `${displayName} has ${count(mergedPRs, 'merged pull request', 'merged pull requests')} across ${count(repos, 'repository', 'repositories')}. See the full timeline on MyPR.`
 
   // GitHub caps avatars at 460x460; fall back to the site OG image when a
   // profile has no avatar so social platforms never render a blank card.

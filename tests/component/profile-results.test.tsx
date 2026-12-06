@@ -202,17 +202,17 @@ describe('ProfileResults', () => {
 
     expect(screen.queryByText('Tune cache tags')).not.toBeInTheDocument()
 
-    const expandButton = screen.getByRole('button', { name: /show all prs for vercel\/next\.js/i })
+    const expandButton = screen.getByRole('button', { name: /show all \d+ prs for vercel\/next\.js/i })
     fireEvent.click(expandButton)
 
     expect(screen.getByText(/Tune cache tags/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /show fewer prs for vercel\/next\.js/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /show less, vercel\/next\.js/i })).toBeInTheDocument()
   })
 
   it('does not show an expand toggle for repos with 3 or fewer PRs', () => {
     render(<ProfileResults model={model} />)
 
-    expect(screen.queryByRole('button', { name: /show all prs for openai\/docs/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /show all \d+ prs for openai\/docs/i })).not.toBeInTheDocument()
   })
 
   it('renders repo grid PR titles followed by the PR number', () => {

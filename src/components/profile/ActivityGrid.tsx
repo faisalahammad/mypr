@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { ActivityDayPR } from '@/lib/profile-results'
 import { cn } from '@/lib/utils'
 
@@ -120,6 +120,13 @@ export function ActivityGrid({ activity }: { activity: Record<string, ActivityDa
   // Future days only trail the grid, so the last past day sits right before them
   const lastIndex = days.filter((day) => !day.future).length - 1
   const gridRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  // On narrow screens the grid scrolls sideways: start at the latest weeks
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollLeft = el.scrollWidth
+  }, [])
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const [focusIndex, setFocusIndex] = useState(lastIndex)
 
@@ -154,7 +161,7 @@ export function ActivityGrid({ activity }: { activity: Record<string, ActivityDa
         ))}
       </dl>
 
-      <div className="overflow-x-auto pb-1 sm:overflow-visible">
+      <div ref={scrollRef} className="overflow-x-auto pb-1 sm:overflow-visible">
         <div className="grid min-w-[640px] grid-cols-[28px_minmax(0,1fr)] gap-x-2 gap-y-1">
           <span aria-hidden="true" />
           <div className="grid grid-cols-[repeat(53,minmax(0,1fr))] gap-[3px] text-[11px] text-muted-foreground" aria-hidden="true">

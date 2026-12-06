@@ -1,0 +1,20 @@
+# MyPR
+
+> MyPR turns a developer's merged pull requests into one public timeline. It reads public GitHub repos and also counts WordPress core pull requests that landed through SVN (closed on GitHub, committed via a Trac changeset).
+
+## Pages
+
+- [Home](https://mypr.pro.bd/): what MyPR does and a live example profile
+- [Explore](https://mypr.pro.bd/explore): every public developer profile, A to Z
+- [Changelog](https://mypr.pro.bd/changelog): product updates
+- [About](https://mypr.pro.bd/about): who builds MyPR
+
+## Profiles
+
+Each developer has a public profile at `https://mypr.pro.bd/<github-username>` with merged PR counts, repos, lines changed, a daily activity grid, and every PR grouped by repo. The full list is in the [sitemap](https://mypr.pro.bd/sitemap.xml).
+
+## Facts
+
+- Data comes from GitHub. MyPR does not use AI to write or change PR content.
+- A WordPress core PR counts as "landed in core" when its Trac changeset is found.
+- Users choose which repos appear on their profile.

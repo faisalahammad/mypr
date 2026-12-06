@@ -21,6 +21,10 @@ const CHANGELOG: ChangelogEntry[] = [
   {
     date: 'December 6, 2026',
     items: [
+      'The homepage has a new headline and shows a real, live MyPR profile instead of a mockup, plus a section for WordPress contributors and a short FAQ',
+      'Gray text is a little darker and easier to read, and buttons for screen readers now say what they show',
+      'On phones, the activity grid opens at the latest weeks, and the homepage no longer starts with a big empty gap',
+      'Link previews in Slack, LinkedIn, Discord and AI tools now always get the page title and description, and profile previews say how many PRs you merged',
       'Security: your GitHub sign-in token is no longer readable from outside the app, and profiles, PRs and repos can only be changed by MyPR\'s own sync. Please sign in again',
       'The homepage now shows real totals for merged PRs, developers and PRs landed in WordPress core',
       'Profile pages now show up properly in search engines, and the site has a real robots.txt and sitemap',
