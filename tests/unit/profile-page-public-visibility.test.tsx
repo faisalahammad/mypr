@@ -182,7 +182,7 @@ describe('profile page public repo visibility', () => {
     } as never)
 
     expect(metadata).toMatchObject({
-      title: 'Alice (@alice) | MyPR',
+      title: { absolute: 'Alice (@alice) | MyPR' },
       description: "Alice has 1 merged pull request across 1 repository. See the full timeline on MyPR.",
       openGraph: {
         title: 'Alice (@alice) | MyPR',

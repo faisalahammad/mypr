@@ -220,7 +220,8 @@ export async function generateMetadata({ params }: ProfilePageProps) {
   const imageDimensions = avatar ? { width: 460, height: 460 } : { width: 1200, height: 630 }
 
   return {
-    title,
+    // absolute: the root layout template would add a second "| MyPR"
+    title: { absolute: title },
     description,
     alternates: { canonical: `/${profile.github_username}` },
     openGraph: {

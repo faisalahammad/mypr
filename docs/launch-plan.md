@@ -68,12 +68,18 @@ References: git-wrapped.com and Git Passport (owner screenshots), Mobbin: [Duoli
 
 No fake ranks ("Top 0.5%") until there is enough user data to compute a real one.
 
+## Status (2026-12-06)
+
+- Phase 1 done, except the generated OG card (owner chose the plain avatar).
+- Phase 2 done, except per-route rate limits beyond the sync cooldown (use a Vercel Firewall rate limit rule on `/api/*`) and a nonce-based `script-src` in the CSP. Pages stay dynamic because they read the signed-in user; their data is cached.
+- Phase 3 done. Story numbers respect hidden repos, so they can be lower than the mockup.
+
 ## Launch checklist
 
 - [x] Phase 0 done and verified on production
 - [x] GitHub tokens rotated (all user tokens revoked in the OAuth app)
 - [ ] OG card tested in X, LinkedIn and Slack debuggers
 - [ ] Search Console set up, sitemap submitted
-- [ ] Analytics on
-- [ ] Year in review page live before launch posts (December timing)
+- [x] Analytics on (code shipped; enable Web Analytics and Speed Insights in the Vercel project)
+- [x] Year in review page built (`/<username>/<year>`, OG card at `/<username>/<year>/opengraph-image`)
 - [ ] Launch posts: Make WordPress Slack, WP Tavern, r/wordpress first, then Show HN, r/opensource, X, LinkedIn, Product Hunt

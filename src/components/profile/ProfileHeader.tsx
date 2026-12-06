@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ExternalLink, Settings } from 'lucide-react'
+import { ExternalLink, Settings, Sparkles } from 'lucide-react'
 import { FollowButton } from '@/components/FollowButton'
 import { ActivityGrid } from '@/components/profile/ActivityGrid'
 import type { ProfileResultsModel } from '@/lib/profile-results'
@@ -80,6 +80,13 @@ export function ProfileHeader({ model, profileId, viewer }: ProfileHeaderProps) 
             GitHub
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
+          <Link
+            href={`/${identity.username}/${new Date().getUTCFullYear()}`}
+            className="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg bg-[#1b2a8c] px-4 py-2 text-sm font-medium text-white hover:bg-[#1b2a8c]/90 sm:col-span-1"
+          >
+            <Sparkles className="h-4 w-4 text-[#f8c847]" aria-hidden="true" />
+            {new Date().getUTCFullYear()} in review
+          </Link>
         </div>
       </div>
 
