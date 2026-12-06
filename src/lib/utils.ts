@@ -37,3 +37,10 @@ export async function downloadAsImage(
   link.href = dataUrl
   link.click()
 }
+
+/** PR links are rendered from stored rows; only ever link out to github.com. */
+export function safePullRequestUrl(url: string, repoFullName: string, prNumber: number): string {
+  return url.startsWith('https://github.com/')
+    ? url
+    : `https://github.com/${repoFullName}/pull/${prNumber}`
+}

@@ -1,4 +1,4 @@
-import { createSupabaseRouteHandlerClient, getMixedFeedPRs } from '@/lib/supabase'
+import { createSupabaseRouteHandlerClient, getMixedFeedPRs, getVerifiedSession } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
 
 /**
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const supabase = createSupabaseRouteHandlerClient(request)
 
     // Check authentication
-    const { data: { session }, error: authError } = await supabase.auth.getSession()
+    const { data: { session }, error: authError } = await getVerifiedSession(supabase)
 
     if (authError || !session) {
       return NextResponse.json(

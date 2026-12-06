@@ -1,4 +1,4 @@
-import { createSupabaseRouteHandlerClient } from '@/lib/supabase'
+import { createSupabaseRouteHandlerClient, createSupabaseServiceClient } from '@/lib/supabase'
 import { getGitHubFollowing } from '@/lib/github'
 import { after, NextRequest, NextResponse } from 'next/server'
 import { syncUserPRs } from '@/lib/sync-user'
@@ -58,7 +58,8 @@ export async function GET(request: NextRequest) {
     display_name: (displayName || githubUsername) as string
   } satisfies Database['public']['Tables']['profiles']['Insert']
 
-  const { error: profileError } = await supabase
+  // Clients can't write profiles (the token column is server-only)
+  const { error: profileError } = await createSupabaseServiceClient()
     .from('profiles')
     .upsert(profileRow as never, {
       onConflict: 'id'

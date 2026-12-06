@@ -51,11 +51,12 @@ export function ProfileHeader({ model, profileId, viewer }: ProfileHeaderProps) 
             {synced ? ` · synced ${synced}` : ''}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* Mobile: buttons get their own full-width row so the name isn't squeezed */}
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           {viewer?.isOwner ? (
             <Link
               href="/settings"
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
               Manage repos
@@ -65,7 +66,7 @@ export function ProfileHeader({ model, profileId, viewer }: ProfileHeaderProps) 
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
               Follow
             </Link>
@@ -74,7 +75,7 @@ export function ProfileHeader({ model, profileId, viewer }: ProfileHeaderProps) 
             href={`https://github.com/${identity.username}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
           >
             GitHub
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

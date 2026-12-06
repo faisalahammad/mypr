@@ -1,7 +1,7 @@
 import { getCachedCursorFeed, setCachedCursorFeed } from '@/lib/feed-cursor-cache'
 import { buildFeed, FEED_PAGE_SIZE, getCachedFeed, getFollowingIds, setCachedFeed } from '@/lib/feed'
 import { parseFeedScope } from '@/lib/feed-types'
-import { createSupabaseRouteHandlerClient } from '@/lib/supabase'
+import { createSupabaseRouteHandlerClient, getVerifiedSession } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(request: NextRequest) {
@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
   const {
     data: { session },
     error: authError,
-  } = await supabase.auth.getSession()
+  } = await getVerifiedSession(supabase)
 
   if (authError || !session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

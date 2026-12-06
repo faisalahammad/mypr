@@ -1,4 +1,4 @@
-import { createSupabaseRouteHandlerClient } from '@/lib/supabase'
+import { createSupabaseRouteHandlerClient, createSupabaseServiceClient, getVerifiedSession } from '@/lib/supabase'
 import { syncUserPRs, type SyncResult } from '@/lib/sync-user'
 import type { SyncProgressEvent } from '@/lib/github'
 import { NextRequest, NextResponse } from 'next/server'
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   try {
     // Validate session
     const supabase = createSupabaseRouteHandlerClient(request)
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    const { data: { session }, error: sessionError } = await getVerifiedSession(supabase)
 
     if (sessionError || !session?.user) {
       return NextResponse.json(
@@ -22,8 +22,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get user profile with GitHub access token
-    const { data: profile, error: profileError } = await supabase
+    // The token column is only readable by the service role
+    const { data: profile, error: profileError } = await createSupabaseServiceClient()
       .from('profiles')
       .select('github_username, github_access_token')
       .eq('id', session.user.id)
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const supabase = createSupabaseRouteHandlerClient(request)
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    const { data: { session }, error: sessionError } = await getVerifiedSession(supabase)
 
     if (sessionError || !session?.user) {
       return NextResponse.json(
