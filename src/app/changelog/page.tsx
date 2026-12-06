@@ -21,6 +21,9 @@ const CHANGELOG: ChangelogEntry[] = [
   {
     date: 'December 6, 2026',
     items: [
+      'Explore now lists every developer A-Z by name, with sorting by most PRs, recent activity or newest, filters for Has PRs, Active this month and Following, letter-range filters (A–E, F–J and so on), and numbered pages',
+      'Repo cards on profiles have a new look: the owner\'s avatar, merged PR count, last merge month, and lines added and removed for that repo',
+      'Settings sorts repositories by owner name first, then repo name',
       'Every repository you contribute to is now shown on your profile by default. Repos you turn off in Settings stay off',
       'New accounts get their whole PR history synced right after signing in, and people with more than 1,000 merged PRs now get all of them, not just the newest 1,000',
       'Settings lists enabled repositories first and disabled ones at the bottom, each in A-Z order, so hidden repos are easy to find and turn back on',

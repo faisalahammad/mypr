@@ -215,10 +215,22 @@ describe('ProfileResults', () => {
     expect(screen.queryByRole('button', { name: /show all prs for openai\/docs/i })).not.toBeInTheDocument()
   })
 
-  it('renders repo grid PR titles in the "PR #N -  title" format', () => {
+  it('renders repo grid PR titles followed by the PR number', () => {
     render(<ProfileResults model={model} />)
 
-    expect(screen.getByText(/PR #101/)).toBeInTheDocument()
-    expect(screen.getByText(/Polish route transitions/)).toBeInTheDocument()
+    expect(screen.getByText('Polish route transitions')).toBeInTheDocument()
+    expect(screen.getByText('#101')).toBeInTheDocument()
+  })
+
+  it('shows the owner avatar, merged count, last merge and line stats on each repo card', () => {
+    const withLines: ProfileResultsModel = {
+      ...model,
+      timeline: model.timeline.map((pr) => ({ ...pr, additions: 1500, deletions: 200 })),
+    }
+    const { container } = render(<ProfileResults model={withLines} />)
+
+    expect(container.querySelector('img[src="https://github.com/openai.png?size=80"]')).toBeInTheDocument()
+    const docsCard = screen.getByText('docs').closest('article') as HTMLElement
+    expect(docsCard).toHaveTextContent('1 merged · last Apr 2026 · +1.5K -200')
   })
 })

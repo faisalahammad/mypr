@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
+import { ChevronDown, ChevronUp, Copy, ExternalLink } from 'lucide-react'
 
 import {
   deriveTimelineViews,
@@ -24,6 +24,12 @@ function formatTimelineDate(dateString: string): string {
     month: 'short',
     day: 'numeric',
   })
+}
+
+const compactLines = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
+
+function formatRepoMonth(dateString: string): string {
+  return new Date(dateString).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -140,37 +146,49 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
                   return (
                     <article key={repo.fullName} className={styles.repoCard}>
                       <div className={styles.repoHeader}>
-                        <div className={styles.repoIcon}>📁</div>
-                        <div>
+                        <div className={styles.repoHeaderTop}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- github.com/<owner>.png redirects to the owner's avatar */}
+                          <img
+                            src={`https://github.com/${repo.org}.png?size=80`}
+                            alt=""
+                            width={40}
+                            height={40}
+                            loading="lazy"
+                            className={styles.repoIcon}
+                          />
+                          <div className={styles.repoTitleBlock}>
+                            <a
+                              href={`https://github.com/${repo.fullName}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={styles.repoName}
+                              title={repo.fullName}
+                            >
+                              {repo.name}
+                            </a>
+                            <div className={styles.repoOrg}>{repo.org}</div>
+                          </div>
                           <a
                             href={`https://github.com/${repo.fullName}`}
                             target="_blank"
                             rel="noreferrer"
-                            className={styles.repoName}
-                            title={repo.fullName}
+                            className={styles.repoGithubLink}
+                            aria-label={`Open ${repo.fullName} on GitHub`}
                           >
-                            {repo.name}
+                            <ExternalLink size={16} aria-hidden="true" />
                           </a>
-                          <div className={styles.repoOrg}>{repo.org}</div>
                         </div>
-                      </div>
-
-                      <div className={styles.repoCountRow}>
-                        <div className={styles.repoCount}>
-                          {repo.pullRequestCount} merged PR{repo.pullRequestCount === 1 ? '' : 's'}
-                        </div>
-                        <button
-                          type="button"
-                          className={styles.repoCopyButton}
-                          onClick={() => handleCopyUrls(repo.pullRequests.map((pr) => pr.url))}
-                          aria-label={`Copy PR URLs for ${repo.fullName}`}
-                          title="Copy PR URLs"
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                          </svg>
-                        </button>
+                        <p className={styles.repoMeta}>
+                          <span className={styles.repoMetaStrong}>{repo.pullRequestCount}</span> merged
+                          {' · '}last {formatRepoMonth(repo.lastMergedAt)}
+                          {(repo.linesAdded > 0 || repo.linesRemoved > 0) && (
+                            <>
+                              {' · '}
+                              <span className={styles.repoAdded}>+{compactLines.format(repo.linesAdded)}</span>{' '}
+                              <span className={styles.repoRemoved}>-{compactLines.format(repo.linesRemoved)}</span>
+                            </>
+                          )}
+                        </p>
                       </div>
 
                       <div className={styles.repoList}>
@@ -182,34 +200,42 @@ export function ProfileResults({ model, isOwner = false }: ProfileResultsProps) 
                             rel="noreferrer"
                             className={styles.repoListItem}
                           >
-                            <span className={styles.repoListTitle}>
-                              <span className={styles.repoListNumber}>PR #{pullRequest.number}</span>
-                              {' -  '}
-                              {pullRequest.title}
-                            </span>
+                            <span className={styles.repoListTitle}>{pullRequest.title}</span>{' '}
+                            <span className={styles.repoListNumber}>#{pullRequest.number}</span>
                           </a>
                         ))}
                       </div>
 
-                      {hasMore && (
+                      <div className={styles.repoFooter}>
+                        {hasMore && (
+                          <button
+                            type="button"
+                            className={styles.repoExpandButton}
+                            onClick={() => toggleRepoExpanded(repo.fullName)}
+                            aria-expanded={isExpanded}
+                            aria-label={isExpanded ? `Show fewer PRs for ${repo.fullName}` : `Show all PRs for ${repo.fullName}`}
+                          >
+                            {isExpanded ? (
+                              <>
+                                Show less <ChevronUp size={14} aria-hidden="true" />
+                              </>
+                            ) : (
+                              <>
+                                Show all {repo.pullRequestCount} <ChevronDown size={14} aria-hidden="true" />
+                              </>
+                            )}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className={styles.repoExpandButton}
-                          onClick={() => toggleRepoExpanded(repo.fullName)}
-                          aria-expanded={isExpanded}
-                          aria-label={isExpanded ? `Show fewer PRs for ${repo.fullName}` : `Show all PRs for ${repo.fullName}`}
+                          className={styles.repoCopyButton}
+                          onClick={() => handleCopyUrls(repo.pullRequests.map((pr) => pr.url))}
+                          aria-label={`Copy PR URLs for ${repo.fullName}`}
+                          title="Copy PR URLs"
                         >
-                          {isExpanded ? (
-                            <>
-                              Show less <ChevronUp size={14} aria-hidden="true" />
-                            </>
-                          ) : (
-                            <>
-                              Show all {repo.pullRequestCount} <ChevronDown size={14} aria-hidden="true" />
-                            </>
-                          )}
+                          <Copy size={14} aria-hidden="true" />
                         </button>
-                      )}
+                      </div>
                     </article>
                   )
                 })}
