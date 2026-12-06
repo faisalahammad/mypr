@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyPR year in review: design options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111;color:#eee;font-family:"Bricolage Grotesque",system-ui,sans-serif;padding:48px 32px 80px}
+.mono{font-family:"JetBrains Mono",monospace}
+.page-h{max-width:1240px;margin:0 auto 12px;font-size:28px;font-weight:700}
+.page-p{max-width:1240px;margin:0 auto 32px;color:#999;font-size:15px}
+section{max-width:1240px;margin:0 auto 72px}
+section h2{font-size:22px;font-weight:700;margin-bottom:6px}
+section > p{color:#999;font-size:14px;margin-bottom:24px}
+
+/* ---------- Option B: story deck ---------- */
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:28px}
+.slot .cap{font-size:12px;color:#888;margin-bottom:8px}
+.s{position:relative;aspect-ratio:9/16;border-radius:26px;overflow:hidden;padding:26px 22px 22px;display:flex;flex-direction:column;color:#fff;background:#1b2a8c;isolation:isolate}
+.s::before,.s::after{content:"";position:absolute;border-radius:50%;filter:blur(50px);z-index:-1}
+.s::before{width:220px;height:220px;left:-60px;bottom:60px;background:rgba(255,170,80,.45)}
+.s::after{width:260px;height:260px;right:-90px;top:-60px;background:rgba(90,140,255,.55)}
+.s.v2{background:#2a1466}.s.v2::before{background:rgba(255,90,160,.45)}.s.v2::after{background:rgba(140,100,255,.55)}
+.s.v3{background:#0d3b2e}.s.v3::before{background:rgba(200,255,90,.35)}.s.v3::after{background:rgba(40,200,160,.45)}
+.s.v4{background:#5a1a10}.s.v4::before{background:rgba(255,200,80,.45)}.s.v4::after{background:rgba(255,90,60,.5)}
+.prog{display:flex;gap:4px;margin-bottom:22px}
+.prog i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.25)}
+.prog i.on{background:#fff}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.huge{font-size:96px;font-weight:800;line-height:.9;letter-spacing:-.04em;color:#f8c847}
+.big{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.mid{font-size:24px;font-weight:700;line-height:1.1}
+.body{font-size:16px;line-height:1.45;color:rgba(255,255,255,.85)}
+.hl{color:#ff8a5c}
+.grow{flex:1}
+.foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:rgba(255,255,255,.6)}
+.navb{display:flex;gap:6px}.navb span{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:14px}
+.ticker{margin:18px -40px 14px;padding:8px 0;background:#f8c847;color:#1b2a8c;transform:rotate(-5deg);white-space:nowrap;font-weight:800;font-size:17px;overflow:hidden}
+.ticker.pink{background:#ff6fb1;color:#2a1466}
+.ticker.lime{background:#c8f560;color:#0d3b2e}
+.av{width:84px;height:84px;border-radius:24px;border:3px solid #fff;object-fit:cover;background:#334}
+.bars{display:flex;align-items:flex-end;gap:5px;height:150px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.bars b{width:100%;border-radius:5px 5px 2px 2px;background:rgba(255,255,255,.28)}
+.bars b.top{background:#f8c847}
+.bars small{font-size:9px;color:rgba(255,255,255,.6)}
+.chip{display:inline-block;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.14);font-size:12px;margin:0 6px 6px 0}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
+.row b{font-size:20px;font-weight:800;color:#f8c847}
+.core{background:#fff;color:#1b2a8c;border-radius:16px;padding:14px;font-size:13px;line-height:1.4}
+.core .tag{display:inline-block;background:#c8f560;color:#0d3b2e;font-weight:700;font-size:11px;padding:3px 8px;border-radius:6px;margin-bottom:6px}
+.pr{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:14px}
+.pr .r{font-size:11px;color:rgba(255,255,255,.6);margin-bottom:6px}
+.pr .t{font-size:16px;font-weight:700;line-height:1.25}
+.share{background:#fff;color:#111;border-radius:99px;padding:11px;text-align:center;font-weight:700;font-size:14px;margin-top:12px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.sum div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px}
+.sum small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.sum strong{font-size:22px;font-weight:800}
+
+/* ---------- Option A v2: bento poster ---------- */
+.a-stage{position:relative;background:#0a0a0a;border-radius:28px;padding:56px 24px;display:flex;justify-content:center;overflow:hidden}
+.a-ghost{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:360px;font-weight:800;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:2px #1f6b33;pointer-events:none}
+.a-wrap{position:relative}
+.a-wrap::before{content:"";position:absolute;inset:16px -16px -16px 16px;background:#3ddc58;border-radius:30px}
+.a{position:relative;width:440px;background:#0d0d0d;border:1.5px solid #2a2a2a;border-radius:30px;padding:22px;color:#fff}
+.a-h{display:flex;gap:14px;align-items:center}
+.a-h img{width:86px;height:86px;border-radius:20px;object-fit:cover;background:#333}
+.a-h h3{font-size:50px;font-weight:800;letter-spacing:-.03em;line-height:.95}
+.a-h .who{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px}
+.pill{background:#fff;color:#111;border-radius:99px;padding:3px 10px;font-size:12px}
+.g{display:grid;gap:10px;margin-top:16px}
+.t{border-radius:20px;padding:14px;color:#111;position:relative;overflow:hidden}
+.t small{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:block}
+.t .n{font-size:60px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-top:10px}
+.t .w{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:28px}
+.lime{background:#d4f53c}.pink{background:#ff5cb3}.lav{background:#c9b6ff}.org{background:#ff6a1f}.blu{background:#2b3cff;color:#fff}
+.mb{display:flex;align-items:flex-end;gap:3px;height:42px;margin-top:10px}
+.mb b{flex:1;background:#111;opacity:.25;border-radius:2px}
+.mb b.top{opacity:1}
+.dots{display:flex;gap:4px;margin-top:12px}
+.dots i{width:13px;height:13px;border-radius:3px;background:#111}
+.spark{position:absolute;right:14px;top:10px;font-size:30px}
+.lines{border:1.5px solid #fff;border-radius:16px;padding:12px 14px;margin-top:10px}
+.lines .lb{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.12em;margin-bottom:8px}
+.lines .bar{display:flex;height:12px;border-radius:6px;overflow:hidden}
+.lines .bar i:first-child{background:#3ddc58}.lines .bar i:last-child{background:#ff4d5e}
+.lines .nums{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:12px;margin-top:6px}
+.power{display:flex;justify-content:space-between;align-items:center;border:1.5px solid #fff;border-radius:16px;padding:12px 14px;margin-top:10px}
+.power small{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.12em}
+.power b{font-size:22px;font-weight:800}
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:1.7px;margin-top:14px;justify-content:space-between}
+.heat i{width:5.5px;height:5.5px;border-radius:1.5px;background:#1a2a1d}
+.heat i.l1{background:#1f6b33}.heat i.l2{background:#2fa84b}.heat i.l3{background:#3ddc58}.heat i.l4{background:#b6ff8a}
+.a-foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-family:"JetBrains Mono",monospace;font-size:13px;color:#bbb}
+.a-foot span:first-child::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:#fff;margin-right:8px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<h1 class="page-h">Year in review: design options</h1>
+<p class="page-p">Real 2026 data for @faisalahammad from the pull_requests table. Option B is a tap-through story (10 slides); its last slide is the card people share. Option A v2 is a single shareable poster.</p>
+
+<section>
+<h2>Option B: story deck (10 slides)</h2>
+<p>Tap or arrow keys to move between slides. Each slide is 9:16 so it can also be saved as an Instagram/LinkedIn story. Slide 10 doubles as the OG image when the link is shared.</p>
+<div class="deck">
+
+<div class="slot"><p class="cap">1 · Cover</p>
+<div class="s"><div class="prog"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="grow"></div>
+<img class="av" src="https://github.com/faisalahammad.png?size=200" alt="">
+<p class="eyebrow" style="margin-top:22px">MyPR wrapped</p>
+<p class="big" style="margin-top:8px">Faisal's 2026,<br><span style="color:#f8c847">merged.</span></p>
+<p class="body" style="margin-top:12px">A year of pull requests, counted properly.</p>
+<div class="grow"></div>
+<div class="foot"><span class="mono">mypr.pro.bd</span><span>Tap to start →</span></div>
+</div></div>
+
+<div class="slot"><p class="cap">2 · The big number</p>
+<div class="s"><div class="prog"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="grow"></div>
+<p class="eyebrow">In 2026 you merged</p>
+<p class="huge" style="margin-top:12px">385</p>
+<p class="big">pull requests</p>
+<p class="body" style="margin-top:14px">That's <span class="hl">2.8</span> for every day you showed up.</p>
+<div class="ticker">385 MERGED ✦ 385 MERGED ✦ 385 MERGED ✦</div>
+<div class="foot"><span class="mono">mypr.pro.bd</span><div class="navb"><span>‹</span><span>›</span></div></div>
+</div></div>
+
+<div class="slot"><p class="cap">3 · Your year by month</p>
+<div class="s"><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<p class="eyebrow">Slow start, big finish</p>
+<p class="mid" style="margin-top:10px">November was your peak:<br><span style="color:#f8c847">124 PRs</span> in 30 days.</p>
+<div class="grow"></div>
+<div class="bars" id="months"></div>
+<p class="body" style="margin-top:16px;font-size:14px">You merged more in November than in the first 7 months combined.</p>
+<div class="grow"></div>
+<div class="foot"><span class="mono">mypr.pro.bd</span><div class="navb"><span>‹</span><span>›</span></div></div>
+</div></div>
+
+<div class="slot"><p class="cap">4 · Biggest day</p>
+<div class="s v2"><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="grow"></div>
+<p class="eyebrow">Your biggest day</p>
+<p class="big" style="margin-top:12px">Monday,<br>Nov 2</p>
+<p class="huge" style="margin-top:18px;color:#ff6fb1">17</p>
+<p class="mid">PRs merged in one day.</p>
+<div class="ticker pink">17 IN A DAY ✦ 17 IN A DAY ✦ 17 IN A DAY ✦</div>
+<div class="foot"><span class="mono">mypr.pro.bd</span><div class="navb"><span>‹</span><span>›</span></div></div>
+</div></div>
+
+<div class="slot"><p class="cap">5 · Your rhythm</p>
+<div class="s v2"><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+<p class="eyebrow">Your rhythm</p>
+<p class="mid" style="margin-top:10px">Tuesday is your day.<br><span style="color:#ff6fb1">79 PRs</span> merged on Tuesdays.</p>
+<div class="grow"></div>
+<div class="bars" id="week" style="height:120px"></div>
+<div class="sum" style="margin-top:18px">
+<div><small>Longest streak</small><strong>16 days</strong></div>
+<div><small>Active days</small><strong>139</strong></div>
+</div>
+<div class="grow"></div>
+<div class="foot"><span class="mono">mypr.pro.bd</span><div class="navb"><span>‹</span><span>›</span></div></div>
+</div></div>
+
+<div class="slot"><p class="cap">6 · Where you shipped</p>
+<div class="s v3"><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<p class="eyebrow">Where you shipped</p>
+<p class="big" style="margin-top:10px"><span style="color:#c8f560">56</span> repos<br>across 32 orgs</p>
+<div style="margin-top:18px">
+<div class="row"><span class="mono">co-authors-plus</span><b style="color:#c8f560">36</b></div>
+<div class="row"><span class="mono">gslider-blocks</span><b style="color:#c8f560">34</b></div>
+<div class="row"><span class="mono">gatherpress</span><b style="color:#c8f560">29</b></div>
+</div>
+<div class="grow"></div>
+<p class="eyebrow" style="margin-bottom:8px">Top orgs</p>
+<div><span class="chip">Automattic · 87</span><span class="chip">WordPress · 37</span><span class="chip">GatherPress · 29</span></div>
+<div class="foot" style="margin-top:8px"><span class="mono">mypr.pro.bd</span><div class="navb"><span>‹</span><span>›</span></div></div>
+</div></div>
+
+<div class="slot"><p class="cap">7 · Landed in core (MyPR's edge)</p>
+<div class="s v3"><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="grow"></div>
+<p class="eyebrow">The ones GitHub missed</p>
+<p class="huge" style="margin-top:12px;color:#c8f560">7</p>
+<p class="mid">PRs landed in WordPress core through SVN.</p>
+<p class="body" style="margin-top:12px;font-size:14px">GitHub marks them "closed". We count them as merged, because they are.</p>
+<div class="core" style="margin-top:16px"><span class="tag">Landed in core</span><br>WordPress/wordpress-develop<br><span style="opacity:.7">Committed via Trac changeset</span></div>
+<div class="grow"></div>
+<div class="foot"><span class="mono">mypr.pro.bd</span><div class="navb"><span>‹</span><span>›</span></div></div>
+</div></div>
+
+<div class="slot"><p class="cap">8 · Code you moved</p>
+<div class="s v4"><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<p class="eyebrow">Code you moved</p>
+<p class="big" style="margin-top:12px;color:#7dff9b">+159,927</p>
+<p class="big" style="color:#ff8a8a">−52,551</p>
+<p class="body" style="margin-top:10px">lines changed in merged PRs.</p>
+<div class="grow"></div>
+<p class="eyebrow" style="margin-bottom:8px">Your biggest PR</p>
+<div class="pr"><p class="r mono">faisalahammad/WPGulpPro #1</p><p class="t">v4.0.0: Node 20/22/24 LTS compatibility</p><p class="mono" style="font-size:12px;margin-top:8px"><span style="color:#7dff9b">+21,449</span> <span style="color:#ff8a8a">−2,793</span></p></div>
+<div class="grow"></div>
+<div class="foot"><span class="mono">mypr.pro.bd</span><div class="navb"><span>‹</span><span>›</span></div></div>
+</div></div>
+
+<div class="slot"><p class="cap">9 · Where it started</p>
+<div class="s v4"><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="grow"></div>
+<p class="eyebrow">Where it all started</p>
+<p class="big" style="margin-top:12px">Feb 16</p>
+<p class="body" style="margin-top:6px">Your first merged PR of 2026.</p>
+<div class="pr" style="margin-top:18px"><p class="r mono">ibericode/mailchimp-for-wordpress</p><p class="t">Add autocomplete attributes to form fields</p></div>
+<p class="body" style="margin-top:18px;font-size:14px">384 more followed.</p>
+<div class="grow"></div>
+<div class="foot"><span class="mono">mypr.pro.bd</span><div class="navb"><span>‹</span><span>›</span></div></div>
+</div></div>
+
+<div class="slot"><p class="cap">10 · Share card (also the OG image)</p>
+<div class="s"><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div style="display:flex;gap:12px;align-items:center">
+<img class="av" style="width:56px;height:56px;border-radius:16px" src="https://github.com/faisalahammad.png?size=120" alt="">
+<div><p class="mid">My 2026</p><p class="mono" style="font-size:12px;opacity:.7">@faisalahammad</p></div>
+</div>
+<p class="huge" style="margin-top:18px;font-size:76px">385</p>
+<p class="mid">merged PRs</p>
+<div class="sum">
+<div><small>Repos</small><strong>56</strong></div>
+<div><small>Streak</small><strong>16d</strong></div>
+<div><small>Peak</small><strong>Nov</strong></div>
+<div><small>In core</small><strong>7</strong></div>
+</div>
+<div class="grow"></div>
+<div class="share">Share my year</div>
+<p style="text-align:center;font-size:11px;opacity:.6;margin-top:10px" class="mono">Get yours at mypr.pro.bd</p>
+</div></div>
+
+</div>
+</section>
+
+<section>
+<h2>Option A v2: bento poster (one shareable card)</h2>
+<p>Bold display type, bright tiles, offset color block and a real 2026 contribution grid. One image, made to be posted as is.</p>
+<div class="a-stage">
+<div class="a-ghost">2026</div>
+<div class="a-wrap"><div class="a">
+<div class="a-h">
+<img src="https://github.com/faisalahammad.png?size=200" alt="">
+<div><h3>My 2026</h3><div class="who"><span class="mono">@faisalahammad</span><span class="pill mono">7 in WP core</span></div></div>
+</div>
+<div class="g" style="grid-template-columns:1.45fr 1fr">
+<div class="t lime"><small>Merged PRs</small><div class="n">385</div><div class="mb" id="amonths"></div></div>
+<div class="t pink"><small>Streak</small><div class="n">16</div><p style="font-weight:700;font-size:15px;margin-top:6px">days in a row</p><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+<div class="g" style="grid-template-columns:1.1fr .9fr .9fr;margin-top:10px">
+<div class="t lav"><small>Best month</small><div class="w" style="font-size:22px">November</div></div>
+<div class="t org"><small>Best day</small><div class="w">Tue</div></div>
+<div class="t blu"><small>Repos</small><span class="spark">✦</span><div class="w">56</div></div>
+</div>
+<div class="lines">
+<div class="lb"><span>LINES</span><span style="font-family:'Bricolage Grotesque';font-weight:800;font-size:18px;letter-spacing:0">+107K net</span></div>
+<div class="bar"><i style="flex:159927"></i><i style="flex:52551"></i></div>
+<div class="nums"><span style="color:#3ddc58">+159,927</span><span style="color:#ff4d5e">−52,551</span></div>
+</div>
+<div class="power"><small>TOP REPO</small><b>co-authors-plus · 36</b></div>
+<div class="heat" id="heat"></div>
+<div class="a-foot"><span>mypr.pro.bd/faisalahammad</span><span>2026</span></div>
+</div></div>
+</div>
+</section>
+
+<script>
+const months=[0,11,3,15,19,20,24,36,33,74,124,26],ML="JFMAMJJASOND";
+const mx=Math.max(...months);
+document.getElementById('months').innerHTML=months.map((v,i)=>`<div><b class="${v===mx?'top':''}" style="height:${Math.max(3,v/mx*100)}%"></b><small>${ML[i]}</small></div>`).join('');
+const wk=[67,79,62,51,65,22,39],WL=["M","T","W","T","F","S","S"],wx=Math.max(...wk);
+document.getElementById('week').innerHTML=wk.map((v,i)=>`<div><b class="${v===wx?'top':''}" style="height:${v/wx*100}%;${v===wx?'background:#ff6fb1':''}"></b><small>${WL[i]}</small></div>`).join('');
+document.getElementById('amonths').innerHTML=months.map(v=>`<b class="${v===mx?'top':''}" style="height:${Math.max(6,v/mx*100)}%"></b>`).join('');
+const daily={"02-16":2,"02-18":4,"02-19":1,"02-22":2,"02-26":1,"02-28":1,"03-06":1,"03-26":2,"04-07":2,"04-08":1,"04-09":1,"04-20":1,"04-21":1,"04-22":1,"04-25":4,"04-28":2,"04-29":2,"05-01":1,"05-04":1,"05-05":2,"05-06":2,"05-12":3,"05-13":7,"05-14":1,"05-16":1,"05-29":1,"06-03":1,"06-07":6,"06-11":3,"06-17":1,"06-21":1,"06-22":4,"06-23":1,"06-25":1,"06-26":1,"06-29":1,"07-01":1,"07-02":1,"07-03":1,"07-06":1,"07-08":1,"07-10":2,"07-11":1,"07-13":1,"07-14":1,"07-16":1,"07-17":3,"07-20":3,"07-21":1,"07-23":5,"07-26":1,"08-01":1,"08-02":1,"08-03":4,"08-05":4,"08-07":1,"08-08":2,"08-10":4,"08-11":1,"08-12":1,"08-14":1,"08-16":2,"08-17":1,"08-20":1,"08-21":3,"08-22":1,"08-24":2,"08-28":2,"08-29":1,"08-30":2,"08-31":1,"09-02":1,"09-03":1,"09-04":1,"09-08":2,"09-09":3,"09-10":2,"09-11":2,"09-12":1,"09-13":1,"09-15":1,"09-16":3,"09-17":3,"09-20":1,"09-21":3,"09-22":2,"09-24":1,"09-25":1,"09-28":2,"09-29":1,"09-30":1,"10-01":2,"10-02":1,"10-06":10,"10-07":3,"10-08":3,"10-11":3,"10-13":2,"10-14":1,"10-16":6,"10-17":1,"10-18":3,"10-19":2,"10-20":3,"10-21":5,"10-22":2,"10-23":8,"10-26":5,"10-27":11,"10-28":1,"10-30":1,"10-31":1,"11-01":4,"11-02":17,"11-03":11,"11-04":5,"11-05":1,"11-06":1,"11-09":4,"11-10":9,"11-11":8,"11-13":3,"11-19":2,"11-20":5,"11-21":6,"11-22":2,"11-23":2,"11-24":3,"11-25":1,"11-26":14,"11-27":11,"11-28":1,"11-29":8,"11-30":6,"12-01":10,"12-02":4,"12-03":2,"12-04":8,"12-06":2};
+let h="",d=new Date(Date.UTC(2026,0,1));
+for(let k=0;k<d.getUTCDay();k++)h+='<i style="visibility:hidden"></i>';
+while(d.getUTCFullYear()===2026){const key=d.toISOString().slice(5,10),c=daily[key]||0;h+=`<i class="${c>=8?'l4':c>=4?'l3':c>=2?'l2':c>=1?'l1':''}"></i>`;d.setUTCDate(d.getUTCDate()+1)}
+document.getElementById('heat').innerHTML=h;
+</script>
+</body>
+</html>
