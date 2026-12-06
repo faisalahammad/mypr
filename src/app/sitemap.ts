@@ -3,8 +3,8 @@ import { createSupabaseServiceClient } from '@/lib/supabase'
 
 const SITE_URL = 'https://mypr.pro.bd'
 
-// Rebuild at most once an hour; new profiles show up on the next rebuild
-export const revalidate = 3600
+// Render on request: the build has no database access (preview env has no Supabase vars)
+export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { data } = await createSupabaseServiceClient()
