@@ -674,3 +674,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+.showMoreRepos {
+  display: block;
+  margin: 16px auto 0;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border2);
+  background: white;
+  color: var(--text2);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.showMoreRepos:hover {
+  border-color: rgb(88 166 255 / 0.45);
+  color: var(--accent);
+}

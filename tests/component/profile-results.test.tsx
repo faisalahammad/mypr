@@ -233,4 +233,22 @@ describe('ProfileResults', () => {
     const docsCard = screen.getByText('docs').closest('article') as HTMLElement
     expect(docsCard).toHaveTextContent('1 merged · last Apr 2026 · +1.5K -200')
   })
+
+  it('shows 24 repo cards first and loads more on click', () => {
+    const manyRepos: ProfileResultsModel['timeline'] = Array.from({ length: 30 }, (_, i) => ({
+      id: `pr-${i}`,
+      title: `PR ${i}`,
+      number: i,
+      repoFullName: `org/repo-${i}`,
+      url: `https://github.com/org/repo-${i}/pull/${i}`,
+      mergedAt: '2026-04-01T10:00:00.000Z',
+    }))
+    const { container } = render(<ProfileResults model={{ ...model, timeline: manyRepos }} />)
+
+    expect(container.querySelectorAll('article')).toHaveLength(24)
+    fireEvent.click(screen.getByRole('button', { name: /show more repos \(6 left\)/i }))
+    expect(container.querySelectorAll('article')).toHaveLength(30)
+    expect(screen.queryByRole('button', { name: /show more repos/i })).not.toBeInTheDocument()
+  })
+
 })

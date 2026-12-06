@@ -21,6 +21,9 @@ const CHANGELOG: ChangelogEntry[] = [
   {
     date: 'December 6, 2026',
     items: [
+      'Big profiles load faster: repo cards now show 24 at a time with a Show more button, and the activity grid sends much less code',
+      'The Sync button can be used once a minute, and it tells you how long to wait',
+      'Security: the site now sends standard browser security headers and rejects malformed requests',
       'The homepage has a new headline and shows a real, live MyPR profile instead of a mockup, plus a section for WordPress contributors and a short FAQ',
       'Gray text is a little darker and easier to read, and buttons for screen readers now say what they show',
       'On phones, the activity grid opens at the latest weeks, and the homepage no longer starts with a big empty gap',

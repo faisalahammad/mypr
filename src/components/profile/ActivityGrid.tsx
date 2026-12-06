@@ -202,10 +202,7 @@ export function ActivityGrid({ activity }: { activity: Record<string, ActivityDa
                     setFocusIndex(index)
                   }}
                   onBlur={() => setActiveIndex(null)}
-                  className={cn(
-                    'relative aspect-square rounded-[3px] outline-none hover:z-10 hover:ring-2 hover:ring-foreground/70 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
-                    levelClass(day.prs.length)
-                  )}
+                  className={cn('activity-cell', levelClass(day.prs.length))}
                 >
                   {activeIndex === index ? <ActivityTooltip day={day} index={index} /> : null}
                 </span>

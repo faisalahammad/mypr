@@ -8,6 +8,7 @@ const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   testEnvironment: 'jest-environment-jsdom',
   moduleNameMapper: {
+    '^@vercel/(analytics|speed-insights)/next$': '<rootDir>/tests/helpers/vercelInsightsStub.ts',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   transform: {

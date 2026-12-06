@@ -258,3 +258,8 @@
     transition: none;
   }
 }
+
+/* One short class for the ~365 activity grid cells keeps profile HTML small */
+@utility activity-cell {
+  @apply relative aspect-square rounded-[3px] outline-none hover:z-10 hover:ring-2 hover:ring-foreground/70 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring;
+}

@@ -1,4 +1,5 @@
 import type { ReactionCounts, ReactionType } from '@/lib/feed'
+import { isUuid, readJsonBody } from '@/lib/utils'
 import { EMPTY_REACTION_COUNTS } from '@/lib/feed'
 import { createSupabaseRouteHandlerClient, getVerifiedSession } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
@@ -44,12 +45,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = (await request.json()) as {
-    pr_id?: string
-    reaction_type?: unknown
-  }
+  const body = await readJsonBody(request)
 
-  if (typeof body.pr_id !== 'string' || !isReactionType(body.reaction_type)) {
+  if (!isUuid(body.pr_id) || !isReactionType(body.reaction_type)) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
 
@@ -106,9 +104,9 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = (await request.json()) as { pr_id?: string }
+  const body = await readJsonBody(request)
 
-  if (typeof body.pr_id !== 'string') {
+  if (!isUuid(body.pr_id)) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
 

@@ -44,3 +44,24 @@ export function safePullRequestUrl(url: string, repoFullName: string, prNumber: 
     ? url
     : `https://github.com/${repoFullName}/pull/${prNumber}`
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && UUID_PATTERN.test(value)
+}
+
+/** Parses a JSON request body; returns an empty object for a missing or malformed body. */
+export async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
+  try {
+    const body: unknown = await request.json()
+    return body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** owner/repo as GitHub allows it */
+export function isRepoFullName(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(value)
+}

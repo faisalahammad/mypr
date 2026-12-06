@@ -1,4 +1,5 @@
 import { createSupabaseRouteHandlerClient, createSupabaseServiceClient, getVerifiedSession } from '@/lib/supabase'
+import { isRepoFullName, readJsonBody } from '@/lib/utils'
 import { getProfileResultsTag } from '@/lib/profile-results'
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath, revalidateTag } from 'next/cache'
@@ -75,10 +76,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = await request.json()
-    const { repo_full_name, is_active } = body
+    const { repo_full_name, is_active } = await readJsonBody(request)
 
-    if (!repo_full_name || typeof is_active !== 'boolean') {
+    if (!isRepoFullName(repo_full_name) || typeof is_active !== 'boolean') {
       return NextResponse.json(
         { success: false, error: 'Invalid input', message: 'repo_full_name and is_active are required' },
         { status: 400 }
