@@ -263,3 +263,26 @@
 @utility activity-cell {
   @apply relative aspect-square rounded-[3px] outline-none hover:z-10 hover:ring-2 hover:ring-foreground/70 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring;
 }
+
+/* ─── Year story ────────────────────────────────────────────────────────────── */
+
+@keyframes story-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes story-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes story-pop  { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes story-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.story-fill { transform-origin: left; animation: story-fill 5.5s linear forwards; }
+.story-paused .story-fill { animation-play-state: paused; }
+.story-in > * { animation: story-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.story-in > *:nth-child(2) { animation-delay: 0.08s; }
+.story-in > *:nth-child(3) { animation-delay: 0.16s; }
+.story-in > *:nth-child(4) { animation-delay: 0.24s; }
+.story-in > *:nth-child(5) { animation-delay: 0.32s; }
+.story-in > *:nth-child(6) { animation-delay: 0.4s; }
+.story-pop { animation: story-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both; }
+.story-bar { transform-box: fill-box; transform-origin: bottom; animation: story-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.story-ticker { animation: marquee 12s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .story-fill, .story-in > *, .story-pop, .story-bar, .story-ticker { animation: none; }
+}

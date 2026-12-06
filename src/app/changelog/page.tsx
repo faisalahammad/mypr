@@ -21,7 +21,7 @@ const CHANGELOG: ChangelogEntry[] = [
   {
     date: 'December 6, 2026',
     items: [
-      'New: your year in review. Open "2026 in review" on any profile for a 10-slide story of your year: total PRs, best month, biggest day, streak, top repos, PRs landed in WordPress core, lines changed, and your first PR. The last slide is a card you can share or download as a PNG, and it is also the preview image when the link is shared',
+      'New: your year in review. Open "2026 in review" on any profile for a story of your year that moves on its own (tap the sides to skip, hold to pause): total PRs, best month, biggest day, streak, top repos, PRs landed in WordPress core, lines changed, and your first PR. The last slide is a card with all your numbers that fits any screen, and a share button',
       'Profile page titles no longer say "MyPR" twice',
       'Big profiles load faster: repo cards now show 24 at a time with a Show more button, and the activity grid sends much less code',
       'The Sync button can be used once a minute, and it tells you how long to wait',

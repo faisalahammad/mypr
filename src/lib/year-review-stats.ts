@@ -147,3 +147,21 @@ export function buildYearReview(allPrs: YearReviewPR[], year: number): YearRevie
   }
 }
 
+export const heatLevel = (count: number) => (count >= 8 ? 4 : count >= 4 ? 3 : count >= 2 ? 2 : count >= 1 ? 1 : 0)
+
+/** 7-row columns (Sun..Sat) for every week of the year; null pads days outside it */
+export function heatColumns(year: number, daily: Record<string, number>) {
+  const columns: Array<Array<number | null>> = []
+  const day = new Date(Date.UTC(year, 0, 1))
+  let column: Array<number | null> = new Array(day.getUTCDay()).fill(null)
+  while (day.getUTCFullYear() === year) {
+    column.push(daily[day.toISOString().slice(0, 10)] ?? 0)
+    if (column.length === 7) {
+      columns.push(column)
+      column = []
+    }
+    day.setUTCDate(day.getUTCDate() + 1)
+  }
+  if (column.length) columns.push([...column, ...new Array(7 - column.length).fill(null)])
+  return columns
+}

@@ -1,29 +1,41 @@
 'use client'
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Download, Share2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Share2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MONTH_NAMES, WEEKDAY_NAMES, type YearReview, type YearReviewPRCard } from '@/lib/year-review-stats'
+import { heatColumns, heatLevel, MONTH_NAMES, WEEKDAY_NAMES, type YearReview, type YearReviewPRCard } from '@/lib/year-review-stats'
 
 interface YearStoryProps {
   username: string
   displayName: string
   avatarUrl: string | null
   review: YearReview
-  shareImageUrl: string
 }
 
 type Theme = 'blue' | 'purple' | 'green' | 'red'
 
-const THEME: Record<Theme, { bg: string; accent: string; glowA: string; glowB: string; ticker: string }> = {
-  blue: { bg: 'bg-[#1b2a8c]', accent: 'text-[#f8c847]', glowA: 'bg-[#ffaa50]/45', glowB: 'bg-[#5a8cff]/55', ticker: 'bg-[#f8c847] text-[#1b2a8c]' },
-  purple: { bg: 'bg-[#2a1466]', accent: 'text-[#ff6fb1]', glowA: 'bg-[#ff5aa0]/45', glowB: 'bg-[#8c64ff]/55', ticker: 'bg-[#ff6fb1] text-[#2a1466]' },
-  green: { bg: 'bg-[#0d3b2e]', accent: 'text-[#c8f560]', glowA: 'bg-[#c8ff5a]/35', glowB: 'bg-[#28c8a0]/45', ticker: 'bg-[#c8f560] text-[#0d3b2e]' },
-  red: { bg: 'bg-[#5a1a10]', accent: 'text-[#f8c847]', glowA: 'bg-[#ffc850]/45', glowB: 'bg-[#ff5a3c]/50', ticker: 'bg-[#f8c847] text-[#5a1a10]' },
+const THEME: Record<Theme, { bg: string; glowA: string; glowB: string; ticker: string }> = {
+  blue: { bg: 'bg-[#1b2a8c]', glowA: 'bg-[#ffaa50]/45', glowB: 'bg-[#5a8cff]/55', ticker: 'bg-[#f8c847] text-[#1b2a8c]' },
+  purple: { bg: 'bg-[#2a1466]', glowA: 'bg-[#ff5aa0]/45', glowB: 'bg-[#8c64ff]/55', ticker: 'bg-[#ff6fb1] text-[#2a1466]' },
+  green: { bg: 'bg-[#0d3b2e]', glowA: 'bg-[#c8ff5a]/35', glowB: 'bg-[#28c8a0]/45', ticker: 'bg-[#c8f560] text-[#0d3b2e]' },
+  red: { bg: 'bg-[#5a1a10]', glowA: 'bg-[#ffc850]/45', glowB: 'bg-[#ff5a3c]/50', ticker: 'bg-[#f8c847] text-[#5a1a10]' },
 }
 
+// Literal class names so Tailwind can see them
+const BAR_DELAY = [
+  '[animation-delay:0ms]', '[animation-delay:50ms]', '[animation-delay:100ms]', '[animation-delay:150ms]',
+  '[animation-delay:200ms]', '[animation-delay:250ms]', '[animation-delay:300ms]', '[animation-delay:350ms]',
+  '[animation-delay:400ms]', '[animation-delay:450ms]', '[animation-delay:500ms]', '[animation-delay:550ms]',
+]
+const MINI_BAR_HEIGHT = ['h-1', 'h-2', 'h-3', 'h-4', 'h-6', 'h-8', 'h-10', 'h-12', 'h-14']
+const HEAT_CLASS = ['bg-white/10', 'bg-[#1f6b33]', 'bg-[#2fa84b]', 'bg-[#3ddc58]', 'bg-[#b6ff8a]']
+
+const BIG = 'text-[104px] font-extrabold leading-[0.9] tracking-tighter'
+const HEADLINE = 'text-[44px] font-extrabold leading-none tracking-tight'
+
 const fmt = (n: number) => n.toLocaleString('en-US')
+const compact = (n: number) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 const plural = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`
 
 function formatDay(isoDay: string, withWeekday = false) {
@@ -35,13 +47,13 @@ function formatDay(isoDay: string, withWeekday = false) {
   })
 }
 
-/** Simple bar chart drawn with SVG so heights need no inline styles */
+/** Bar chart drawn with SVG so heights need no inline styles */
 function Bars({ values, labels, highlight, highlightClass }: { values: number[]; labels: string[]; highlight: number; highlightClass: string }) {
   const max = Math.max(1, ...values)
   const width = 100 / values.length
   return (
     <div>
-      <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="h-36 w-full" aria-hidden="true">
+      <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="h-56 w-full" aria-hidden="true">
         {values.map((value, i) => {
           const h = Math.max(1.5, (value / max) * 60)
           return (
@@ -52,14 +64,14 @@ function Bars({ values, labels, highlight, highlightClass }: { values: number[];
               width={width * 0.76}
               height={h}
               rx={1.2}
-              className={i === highlight ? highlightClass : 'fill-white/30'}
+              className={cn('story-bar', BAR_DELAY[i] ?? '', i === highlight ? highlightClass : 'fill-white/30')}
             />
           )
         })}
       </svg>
-      <div className="mt-1.5 flex">
+      <div className="mt-2 flex">
         {labels.map((label, i) => (
-          <span key={i} className="flex-1 text-center text-[10px] text-white/60">
+          <span key={i} className="flex-1 text-center text-[11px] text-white/70">
             {label}
           </span>
         ))}
@@ -69,22 +81,26 @@ function Bars({ values, labels, highlight, highlightClass }: { values: number[];
 }
 
 function Ticker({ text, theme }: { text: string; theme: Theme }) {
+  const run = `${text} ✦ `.repeat(6)
   return (
-    <div aria-hidden="true" className={cn('-mx-10 my-4 -rotate-[5deg] overflow-hidden whitespace-nowrap py-2 text-[17px] font-extrabold', THEME[theme].ticker)}>
-      {`${text} ✦ `.repeat(4)}
+    <div aria-hidden="true" className={cn('-mx-12 mt-8 -rotate-[5deg] overflow-hidden py-2.5 text-lg font-extrabold', THEME[theme].ticker)}>
+      <div className="story-ticker flex w-max whitespace-nowrap">
+        <span>{run}</span>
+        <span>{run}</span>
+      </div>
     </div>
   )
 }
 
 function PRCard({ pr, showLines = false }: { pr: YearReviewPRCard; showLines?: boolean }) {
   return (
-    <a href={pr.url} target="_blank" rel="noopener noreferrer" className="block rounded-2xl border border-white/20 bg-black/25 p-3.5 hover:bg-black/35">
-      <p className="mb-1.5 font-mono text-[11px] text-white/60">
+    <a href={pr.url} target="_blank" rel="noopener noreferrer" className="block rounded-2xl border border-white/20 bg-black/25 p-4 hover:bg-black/35">
+      <p className="mb-1.5 font-mono text-xs text-white/70">
         {pr.repo} #{pr.number}
       </p>
-      <p className="text-base font-bold leading-tight">{pr.title}</p>
+      <p className="text-lg font-bold leading-tight">{pr.title}</p>
       {showLines ? (
-        <p className="mt-2 font-mono text-xs">
+        <p className="mt-2 font-mono text-sm">
           <span className="text-[#7dff9b]">+{fmt(pr.additions)}</span> <span className="text-[#ff8a8a]">−{fmt(pr.deletions)}</span>
         </p>
       ) : null}
@@ -96,10 +112,105 @@ const Eyebrow = ({ children, className }: { children: ReactNode; className?: str
   <p className={cn('text-xs uppercase tracking-[0.16em] text-white/70', className)}>{children}</p>
 )
 
-export function YearStory({ username, displayName, avatarUrl, review, shareImageUrl }: YearStoryProps) {
+function BentoTile({ label, value, className }: { label: string; value: string; className: string }) {
+  return (
+    <div className={cn('flex min-w-0 flex-col justify-between rounded-2xl p-3', className)}>
+      <span className="text-[9px] uppercase tracking-[0.14em] opacity-70">{label}</span>
+      <span className="truncate text-[26px] font-extrabold leading-none tracking-tight">{value}</span>
+    </div>
+  )
+}
+
+/** The final card, built from real elements so it fits any screen */
+function BentoCard({ username, displayName, avatarUrl, review }: YearStoryProps) {
+  const topRepo = review.topRepos[0]
+  const peak = Math.max(1, ...review.months)
+  const linesTotal = Math.max(1, review.linesAdded + review.linesRemoved)
+  const addedWidth = (review.linesAdded / linesTotal) * 100
+  const net = review.linesAdded - review.linesRemoved
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto">
+      <div className="flex items-center gap-3">
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarUrl} alt="" width={48} height={48} className="h-12 w-12 rounded-2xl border-2 border-white/80 object-cover" />
+        ) : null}
+        <div className="min-w-0">
+          <p className="truncate text-[28px] font-extrabold leading-none tracking-tight">My {review.year}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-white/75">
+            <span className="truncate">@{username}</span>
+            {review.landedInCore > 0 ? <span className="shrink-0 rounded-full bg-white/90 px-1.5 py-px text-[10px] font-semibold text-[#111]">{review.landedInCore} in WP core</span> : null}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col rounded-2xl bg-[#dff35a] p-3.5 text-[#111]">
+        <span className="text-[9px] uppercase tracking-[0.14em] opacity-70">Merged PRs</span>
+        <span className="story-pop mt-1 text-[76px] font-extrabold leading-[0.85] tracking-tighter" aria-label={`${fmt(review.total)} merged pull requests in ${review.year}`}>
+          {fmt(review.total)}
+        </span>
+        <div className="mt-3 flex h-14 items-end gap-1" aria-hidden="true">
+          {review.months.map((value, i) => (
+            <i key={i} className={cn('flex-1 rounded-sm', MINI_BAR_HEIGHT[Math.round((value / peak) * 8)], i === review.bestMonth ? 'bg-[#111]' : 'bg-[#111]/30')} />
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <BentoTile label="Streak" value={`${review.longestStreak}d`} className="bg-[#ee66b4] text-[#111]" />
+        <BentoTile label="Best month" value={MONTH_NAMES[review.bestMonth].slice(0, 3)} className="bg-[#c9b6ff] text-[#111]" />
+        <BentoTile label="Best day" value={WEEKDAY_NAMES[review.bestWeekday].slice(0, 3)} className="bg-[#f07a30] text-[#111]" />
+        <BentoTile label="Repos" value={fmt(review.repos)} className="bg-[#3a3cff] text-white" />
+      </div>
+
+      <div className="rounded-2xl border border-white/30 p-3">
+        <div className="flex items-baseline justify-between text-[9px] uppercase tracking-[0.14em] text-white/70">
+          <span>Lines</span>
+          <span className="text-sm font-bold normal-case tracking-normal text-white">
+            {net >= 0 ? '+' : '−'}
+            {compact(Math.abs(net))} net
+          </span>
+        </div>
+        <svg viewBox="0 0 100 2" preserveAspectRatio="none" className="mt-2 h-1.5 w-full" aria-hidden="true">
+          <rect width="100" height="2" rx="1" className="fill-[#ff5a5a]" />
+          <rect width={addedWidth} height="2" rx="1" className="fill-[#4ade5a]" />
+        </svg>
+        <div className="mt-1.5 flex justify-between text-[10px]">
+          <span className="text-[#7dff9b]">+{fmt(review.linesAdded)}</span>
+          <span className="text-[#ff8a8a]">−{fmt(review.linesRemoved)}</span>
+        </div>
+      </div>
+
+      {topRepo ? (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/30 p-3">
+          <span className="text-[9px] uppercase tracking-[0.14em] text-white/70">Top repo</span>
+          <span className="truncate text-sm font-bold">
+            {topRepo.name} · {topRepo.count}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="grid grid-flow-col grid-cols-[repeat(53,minmax(0,1fr))] grid-rows-7 gap-[2px]" aria-hidden="true">
+        {heatColumns(review.year, review.daily).flatMap((column, c) =>
+          column.map((count, r) => <i key={`${c}-${r}`} className={cn('aspect-square rounded-[1px]', count === null ? 'bg-transparent' : HEAT_CLASS[heatLevel(count)])} />)
+        )}
+      </div>
+
+      <p className="text-center font-mono text-[11px] text-white/60">
+        mypr.pro.bd/{username}
+        <span className="sr-only"> year in review for {displayName}</span>
+      </p>
+    </div>
+  )
+}
+
+export function YearStory({ username, displayName, avatarUrl, review }: YearStoryProps) {
   const firstName = displayName.split(' ')[0]
   const { year } = review
   const [copied, setCopied] = useState(false)
+  const [held, setHeld] = useState(false)
+  const downAt = useRef(0)
 
   const handleShare = async () => {
     const shareUrl = window.location.href
@@ -120,18 +231,16 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
     theme: 'blue',
     content: (
       <>
-        <div className="flex-1" />
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatarUrl} alt="" width={84} height={84} className="h-21 w-21 rounded-3xl border-[3px] border-white object-cover" />
+          <img src={avatarUrl} alt="" width={104} height={104} className="story-pop h-26 w-26 rounded-3xl border-[3px] border-white object-cover" />
         ) : null}
-        <Eyebrow className="mt-6">MyPR year in review</Eyebrow>
-        <h1 className="mt-2 text-[38px] font-extrabold leading-none tracking-tight">
+        <Eyebrow className="mt-8">MyPR year in review</Eyebrow>
+        <h1 className={cn(HEADLINE, 'mt-3 text-[52px]')}>
           {firstName}&apos;s {year},<br />
           <span className="text-[#f8c847]">merged.</span>
         </h1>
-        <p className="mt-3 text-base leading-snug text-white/85">A year of pull requests, counted properly.</p>
-        <div className="flex-1" />
+        <p className="mt-4 text-lg leading-snug text-white/85">A year of pull requests, counted properly.</p>
       </>
     ),
   })
@@ -142,14 +251,12 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
       theme: 'blue',
       content: (
         <>
-          <div className="flex-1" />
           <Eyebrow>In {year}</Eyebrow>
-          <p className="mt-3 text-[38px] font-extrabold leading-none">No merged PRs yet.</p>
-          <p className="mt-3 text-base text-white/85">Once PRs are synced for {year}, this page fills in.</p>
-          <Link href={`/${username}`} className="mt-6 rounded-full bg-white px-4 py-3 text-center font-bold text-[#111]">
+          <p className={cn(HEADLINE, 'mt-3')}>No merged PRs yet.</p>
+          <p className="mt-4 text-lg text-white/85">Once PRs are synced for {year}, this page fills in.</p>
+          <Link href={`/${username}`} className="mt-8 rounded-full bg-white px-4 py-3.5 text-center font-bold text-[#111]">
             Back to profile
           </Link>
-          <div className="flex-1" />
         </>
       ),
     })
@@ -162,11 +269,10 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
       theme: 'blue',
       content: (
         <>
-          <div className="flex-1" />
           <Eyebrow>In {year} you merged</Eyebrow>
-          <p className="mt-3 text-[96px] font-extrabold leading-[0.9] tracking-tighter text-[#f8c847]">{fmt(review.total)}</p>
-          <p className="text-[38px] font-extrabold leading-none">pull request{review.total === 1 ? '' : 's'}</p>
-          <p className="mt-3.5 text-base text-white/85">
+          <p className={cn(BIG, 'story-pop mt-4 text-[#f8c847]')}>{fmt(review.total)}</p>
+          <p className={cn(HEADLINE, 'mt-1')}>pull request{review.total === 1 ? '' : 's'}</p>
+          <p className="mt-4 text-lg text-white/85">
             That&apos;s <span className="text-[#ff8a5c]">{perDay}</span> for every day you showed up.
           </p>
           <Ticker text={`${fmt(review.total)} MERGED`} theme="blue" />
@@ -180,13 +286,13 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
       content: (
         <>
           <Eyebrow>Your year by month</Eyebrow>
-          <p className="mt-2.5 text-2xl font-bold leading-tight">
+          <p className="mt-3 text-[30px] font-bold leading-tight">
             {MONTH_NAMES[review.bestMonth]} was your peak:<br />
             <span className="text-[#f8c847]">{plural(best, 'PR')}</span>.
           </p>
-          <div className="flex-1" />
-          <Bars values={review.months} labels={MONTH_NAMES.map((m) => m[0])} highlight={review.bestMonth} highlightClass="fill-[#f8c847]" />
-          <div className="flex-1" />
+          <div className="mt-10">
+            <Bars values={review.months} labels={MONTH_NAMES.map((m) => m[0])} highlight={review.bestMonth} highlightClass="fill-[#f8c847]" />
+          </div>
         </>
       ),
     })
@@ -197,11 +303,10 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
         theme: 'purple',
         content: (
           <>
-            <div className="flex-1" />
             <Eyebrow>Your biggest day</Eyebrow>
-            <p className="mt-3 whitespace-pre-line text-[38px] font-extrabold leading-none">{formatDay(review.biggestDay.date, true).replace(', ', ',\n')}</p>
-            <p className="mt-4 text-[96px] font-extrabold leading-[0.9] text-[#ff6fb1]">{review.biggestDay.count}</p>
-            <p className="text-2xl font-bold">{review.biggestDay.count === 1 ? 'PR' : 'PRs'} merged in one day.</p>
+            <p className={cn(HEADLINE, 'mt-3 whitespace-pre-line')}>{formatDay(review.biggestDay.date, true).replace(', ', ',\n')}</p>
+            <p className={cn(BIG, 'story-pop mt-6 text-[#ff6fb1]')}>{review.biggestDay.count}</p>
+            <p className="mt-2 text-[28px] font-bold leading-tight">{review.biggestDay.count === 1 ? 'PR' : 'PRs'} merged in one day.</p>
             <Ticker text={`${review.biggestDay.count} IN A DAY`} theme="purple" />
           </>
         ),
@@ -214,23 +319,23 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
       content: (
         <>
           <Eyebrow>Your rhythm</Eyebrow>
-          <p className="mt-2.5 text-2xl font-bold leading-tight">
+          <p className="mt-3 text-[30px] font-bold leading-tight">
             {WEEKDAY_NAMES[review.bestWeekday]} is your day.<br />
             <span className="text-[#ff6fb1]">{plural(review.weekdays[review.bestWeekday], 'PR')}</span> merged on {WEEKDAY_NAMES[review.bestWeekday]}s.
           </p>
-          <div className="flex-1" />
-          <Bars values={review.weekdays} labels={['M', 'T', 'W', 'T', 'F', 'S', 'S']} highlight={review.bestWeekday} highlightClass="fill-[#ff6fb1]" />
-          <dl className="mt-4 grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-white/10 p-2.5">
-              <dt className="text-[10px] uppercase tracking-[0.12em] text-white/60">Longest streak</dt>
-              <dd className="text-[22px] font-extrabold">{plural(review.longestStreak, 'day')}</dd>
+          <div className="mt-8">
+            <Bars values={review.weekdays} labels={['M', 'T', 'W', 'T', 'F', 'S', 'S']} highlight={review.bestWeekday} highlightClass="fill-[#ff6fb1]" />
+          </div>
+          <dl className="mt-6 grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl bg-white/10 p-3.5">
+              <dt className="text-[10px] uppercase tracking-[0.12em] text-white/70">Longest streak</dt>
+              <dd className="mt-1 text-2xl font-extrabold">{plural(review.longestStreak, 'day')}</dd>
             </div>
-            <div className="rounded-2xl bg-white/10 p-2.5">
-              <dt className="text-[10px] uppercase tracking-[0.12em] text-white/60">Active days</dt>
-              <dd className="text-[22px] font-extrabold">{fmt(review.activeDays)}</dd>
+            <div className="rounded-2xl bg-white/10 p-3.5">
+              <dt className="text-[10px] uppercase tracking-[0.12em] text-white/70">Active days</dt>
+              <dd className="mt-1 text-2xl font-extrabold">{fmt(review.activeDays)}</dd>
             </div>
           </dl>
-          <div className="flex-1" />
         </>
       ),
     })
@@ -241,23 +346,22 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
       content: (
         <>
           <Eyebrow>Where you shipped</Eyebrow>
-          <p className="mt-2.5 text-[38px] font-extrabold leading-none">
+          <p className={cn(HEADLINE, 'mt-3')}>
             <span className="text-[#c8f560]">{fmt(review.repos)}</span> repo{review.repos === 1 ? '' : 's'}
             <br />across {plural(review.orgs, 'org')}
           </p>
-          <ul className="mt-4">
+          <ul className="mt-8">
             {review.topRepos.map((repo) => (
-              <li key={repo.name} className="flex items-baseline justify-between border-b border-white/15 py-2 text-sm">
-                <span className="font-mono">{repo.name}</span>
-                <b className="text-xl font-extrabold text-[#c8f560]">{repo.count}</b>
+              <li key={repo.name} className="flex items-baseline justify-between gap-3 border-b border-white/15 py-3 text-base">
+                <span className="truncate font-mono">{repo.name}</span>
+                <b className="text-2xl font-extrabold text-[#c8f560]">{repo.count}</b>
               </li>
             ))}
           </ul>
-          <div className="flex-1" />
-          <Eyebrow className="mb-2">Top orgs</Eyebrow>
+          <Eyebrow className="mb-2.5 mt-8">Top orgs</Eyebrow>
           <div>
             {review.topOrgs.map((org) => (
-              <span key={org.name} className="mb-1.5 mr-1.5 inline-block rounded-full bg-white/15 px-2.5 py-1 text-xs">
+              <span key={org.name} className="mb-2 mr-2 inline-block rounded-full bg-white/15 px-3 py-1.5 text-sm">
                 {org.name} · {org.count}
               </span>
             ))}
@@ -272,12 +376,10 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
         theme: 'green',
         content: (
           <>
-            <div className="flex-1" />
             <Eyebrow>The ones GitHub missed</Eyebrow>
-            <p className="mt-3 text-[96px] font-extrabold leading-[0.9] text-[#c8f560]">{review.landedInCore}</p>
-            <p className="text-2xl font-bold">PR{review.landedInCore === 1 ? '' : 's'} landed in WordPress core through SVN.</p>
-            <p className="mt-3 text-sm text-white/85">GitHub marks them &quot;closed&quot;. MyPR counts them as merged, because they are.</p>
-            <div className="flex-1" />
+            <p className={cn(BIG, 'story-pop mt-4 text-[#c8f560]')}>{review.landedInCore}</p>
+            <p className="mt-2 text-[28px] font-bold leading-tight">PR{review.landedInCore === 1 ? '' : 's'} landed in WordPress core through SVN.</p>
+            <p className="mt-4 text-base text-white/85">GitHub marks them &quot;closed&quot;. MyPR counts them as merged, because they are.</p>
           </>
         ),
       })
@@ -289,17 +391,15 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
       content: (
         <>
           <Eyebrow>Code you moved</Eyebrow>
-          <p className="mt-3 text-[38px] font-extrabold leading-none text-[#7dff9b]">+{fmt(review.linesAdded)}</p>
-          <p className="text-[38px] font-extrabold leading-none text-[#ff8a8a]">−{fmt(review.linesRemoved)}</p>
-          <p className="mt-2.5 text-base text-white/85">lines changed in merged PRs.</p>
-          <div className="flex-1" />
+          <p className="mt-4 text-[64px] font-extrabold leading-none tracking-tight text-[#7dff9b]">+{fmt(review.linesAdded)}</p>
+          <p className="text-[64px] font-extrabold leading-none tracking-tight text-[#ff8a8a]">−{fmt(review.linesRemoved)}</p>
+          <p className="mt-3 text-lg text-white/85">lines changed in merged PRs.</p>
           {review.biggestPR ? (
-            <>
-              <Eyebrow className="mb-2">Your biggest PR</Eyebrow>
+            <div className="mt-8">
+              <Eyebrow className="mb-2.5">Your biggest PR</Eyebrow>
               <PRCard pr={review.biggestPR} showLines />
-            </>
+            </div>
           ) : null}
-          <div className="flex-1" />
         </>
       ),
     })
@@ -311,15 +411,13 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
         theme: 'red',
         content: (
           <>
-            <div className="flex-1" />
             <Eyebrow>Where it all started</Eyebrow>
-            <p className="mt-3 text-[38px] font-extrabold leading-none">{formatDay(first.mergedAt.slice(0, 10))}</p>
-            <p className="mt-1.5 text-base text-white/85">Your first merged PR of {year}.</p>
-            <div className="mt-4">
+            <p className={cn(HEADLINE, 'mt-3')}>{formatDay(first.mergedAt.slice(0, 10))}</p>
+            <p className="mt-2 text-lg text-white/85">Your first merged PR of {year}.</p>
+            <div className="mt-6">
               <PRCard pr={first} />
             </div>
-            {review.total > 1 ? <p className="mt-4 text-sm text-white/85">{fmt(review.total - 1)} more followed.</p> : null}
-            <div className="flex-1" />
+            {review.total > 1 ? <p className="mt-5 text-base text-white/85">{fmt(review.total - 1)} more followed.</p> : null}
           </>
         ),
       })
@@ -330,33 +428,11 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
       theme: 'blue',
       content: (
         <>
-          <Eyebrow>Your card</Eyebrow>
-          <p className="mt-2 text-2xl font-bold">My {year}, one image.</p>
-          <div className="flex-1" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={shareImageUrl}
-            alt={`${displayName}'s ${year} on MyPR: ${fmt(review.total)} merged pull requests`}
-            width={1200}
-            height={630}
-            className="w-full rounded-xl"
-          />
-          <div className="flex-1" />
-          <button type="button" onClick={handleShare} className="flex items-center justify-center gap-2 rounded-full bg-white py-3 font-bold text-[#111]">
+          <BentoCard username={username} displayName={displayName} avatarUrl={avatarUrl} review={review} />
+          <button type="button" onClick={handleShare} className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-white py-3.5 font-bold text-[#111]">
             <Share2 className="h-4 w-4" aria-hidden="true" />
             {copied ? 'Link copied' : 'Share my year'}
           </button>
-          <a
-            href={shareImageUrl}
-            download={`mypr-${username}-${year}.png`}
-            className="mt-2 flex items-center justify-center gap-2 rounded-full border border-white/40 py-3 font-bold"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Download PNG
-          </a>
-          <p className="mt-2.5 text-center font-mono text-[11px] text-white/60">
-            Get yours at <Link href="/" className="underline">mypr.pro.bd</Link>
-          </p>
         </>
       ),
     })
@@ -377,27 +453,45 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
 
   const slide = slides[index]
   const theme = THEME[slide.theme]
+  const isShare = slide.key === 'share'
+
+  // Hold to pause, quick tap on the left side goes back and on the right side goes forward
+  const onPointerDown = () => {
+    downAt.current = Date.now()
+    setHeld(true)
+  }
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    setHeld(false)
+    if ((event.target as HTMLElement).closest('a,button')) return
+    if (Date.now() - downAt.current > 250) return
+    const { left, width } = event.currentTarget.getBoundingClientRect()
+    go(event.clientX - left < width * 0.35 ? -1 : 1)
+  }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#111] p-0 sm:p-6">
+    <div className="flex min-h-dvh items-center justify-center bg-[#111] sm:p-6">
       <section
         aria-roledescription="carousel"
         aria-label={`${displayName}'s ${year} in review`}
         className={cn(
-          'relative isolate flex h-dvh w-full flex-col overflow-hidden px-[22px] pb-[22px] pt-[26px] text-white transition-colors sm:aspect-[9/16] sm:h-auto sm:max-h-[92dvh] sm:w-auto sm:rounded-[26px]',
-          theme.bg
+          'relative isolate flex h-dvh w-full flex-col overflow-hidden px-6 pb-6 pt-7 text-white transition-colors duration-500 sm:h-[min(92dvh,800px)] sm:w-[calc(min(92dvh,800px)_*_9_/_16)] sm:rounded-[28px]',
+          theme.bg,
+          held && 'story-paused'
         )}
       >
-        <div aria-hidden="true" className={cn('absolute -left-16 bottom-16 -z-10 h-56 w-56 rounded-full blur-[50px]', theme.glowA)} />
-        <div aria-hidden="true" className={cn('absolute -right-24 -top-16 -z-10 h-64 w-64 rounded-full blur-[50px]', theme.glowB)} />
+        <div aria-hidden="true" className={cn('animate-blob absolute -left-16 bottom-16 -z-10 h-64 w-64 rounded-full blur-[60px]', theme.glowA)} />
+        <div aria-hidden="true" className={cn('animate-blob-delay-4 absolute -right-24 -top-16 -z-10 h-72 w-72 rounded-full blur-[60px]', theme.glowB)} />
 
-        <div className="mb-[22px] flex gap-1" aria-hidden="true">
+        <div className="mb-5 flex gap-1" aria-hidden="true">
           {slides.map((s, i) => (
-            <i key={s.key} className={cn('h-[3px] flex-1 rounded-sm', i <= index ? 'bg-white' : 'bg-white/25')} />
+            <i key={s.key} className="relative h-[3px] flex-1 overflow-hidden rounded-sm bg-white/25">
+              {i < index || (i === index && i === last) ? <b className="absolute inset-0 bg-white" /> : null}
+              {i === index && i !== last ? <b key={index} onAnimationEnd={() => go(1)} className="story-fill absolute inset-0 bg-white" /> : null}
+            </i>
           ))}
         </div>
 
-        <Link href={`/${username}`} aria-label="Close and go to profile" className="absolute right-4 top-9 rounded-full p-1.5 text-white/70 hover:bg-white/15 hover:text-white">
+        <Link href={`/${username}`} aria-label="Close and go to profile" className="absolute right-4 top-10 z-10 rounded-full p-1.5 text-white/70 hover:bg-white/15 hover:text-white">
           <X className="h-5 w-5" />
         </Link>
 
@@ -406,18 +500,22 @@ export function YearStory({ username, displayName, avatarUrl, review, shareImage
           role="group"
           aria-roledescription="slide"
           aria-label={`${index + 1} of ${slides.length}`}
-          className="flex flex-1 flex-col animate-in fade-in duration-300"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => setHeld(false)}
+          onPointerLeave={() => setHeld(false)}
+          className={cn('story-in flex min-h-0 flex-1 select-none flex-col', isShare ? 'gap-3' : 'justify-center')}
         >
           {slide.content}
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-[11px] text-white/60">
+        <div className="mt-4 flex items-center justify-between text-[11px] text-white/60">
           <span className="font-mono">mypr.pro.bd</span>
           <div className="flex gap-1.5">
-            <button type="button" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous slide" className="grid h-8 w-8 place-items-center rounded-full bg-white/15 disabled:opacity-40">
+            <button type="button" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous slide" className="grid h-9 w-9 place-items-center rounded-full bg-white/15 disabled:opacity-40">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => go(1)} disabled={index === last} aria-label="Next slide" className="grid h-8 w-8 place-items-center rounded-full bg-white/15 disabled:opacity-40">
+            <button type="button" onClick={() => go(1)} disabled={index === last} aria-label="Next slide" className="grid h-9 w-9 place-items-center rounded-full bg-white/15 disabled:opacity-40">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>

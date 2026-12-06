@@ -25,7 +25,6 @@ export default async function YearInReviewPage({ params }: YearPageProps) {
       displayName={page.displayName}
       avatarUrl={page.avatarUrl}
       review={page.review}
-      shareImageUrl={`/${page.username}/${page.review.year}/opengraph-image`}
     />
   )
 }

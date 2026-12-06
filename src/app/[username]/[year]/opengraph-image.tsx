@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { getYearReview, isReviewYear, MONTH_NAMES, WEEKDAY_NAMES } from '@/lib/year-review'
+import { heatColumns, heatLevel } from '@/lib/year-review-stats'
 
 // next/og (Satori) only understands style objects, so this file is the one
 // place in the app that uses inline styles.
@@ -32,25 +33,6 @@ const fmt = (n: number) => n.toLocaleString('en-US')
 const compact = (n: number) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 
 const HEAT = ['#1a2a1d', '#1f6b33', '#2fa84b', '#3ddc58', '#b6ff8a']
-const heatLevel = (count: number) => (count >= 8 ? 4 : count >= 4 ? 3 : count >= 2 ? 2 : count >= 1 ? 1 : 0)
-
-/** 7-row columns (Sun..Sat) for every week of the year; null pads days outside it */
-function heatColumns(year: number, daily: Record<string, number>) {
-  const columns: Array<Array<number | null>> = []
-  const day = new Date(Date.UTC(year, 0, 1))
-  let column: Array<number | null> = new Array(day.getUTCDay()).fill(null)
-  while (day.getUTCFullYear() === year) {
-    column.push(daily[day.toISOString().slice(0, 10)] ?? 0)
-    if (column.length === 7) {
-      columns.push(column)
-      column = []
-    }
-    day.setUTCDate(day.getUTCDate() + 1)
-  }
-  if (column.length) columns.push([...column, ...new Array(7 - column.length).fill(null)])
-  return columns
-}
-
 function Tile({ bg, color = '#111', label, value, valueSize = 34 }: { bg: string; color?: string; label: string; value: string; valueSize?: number }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, height: 128, borderRadius: 20, padding: 16, background: bg, color }}>
