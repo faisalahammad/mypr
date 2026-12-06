@@ -29,6 +29,10 @@ export interface ProfileResultsModel {
     name: string
     org: string
     pullRequestCount: number
+    linesAdded: number
+    linesRemoved: number
+    /** Newest merge in this repo (timeline is newest first) */
+    lastMergedAt: string
     pullRequests: Array<{
       number: number
       title: string
@@ -50,6 +54,8 @@ export interface ProfileResultsModel {
     repoFullName: string
     url: string
     mergedAt: string
+    additions?: number
+    deletions?: number
   }>
   timelineByMonth: Array<{
     key: string
@@ -110,6 +116,8 @@ export function deriveTimelineViews(
     const existing = repoGroups.get(pr.repoFullName)
     if (existing) {
       existing.pullRequestCount += 1
+      existing.linesAdded += pr.additions ?? 0
+      existing.linesRemoved += pr.deletions ?? 0
       existing.pullRequests.push({
         number: pr.number,
         title: pr.title,
@@ -123,6 +131,9 @@ export function deriveTimelineViews(
       name,
       org,
       pullRequestCount: 1,
+      linesAdded: pr.additions ?? 0,
+      linesRemoved: pr.deletions ?? 0,
+      lastMergedAt: pr.mergedAt,
       pullRequests: [
         {
           number: pr.number,
@@ -178,6 +189,8 @@ export function buildProfileResultsModel({
       repoFullName: pr.repo_full_name,
       url: pr.pr_url,
       mergedAt: pr.merged_at,
+      additions: pr.additions ?? 0,
+      deletions: pr.deletions ?? 0,
     }))
 
   const { repoGrid, timelineByMonth } = deriveTimelineViews(timeline)

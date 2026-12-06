@@ -221,7 +221,7 @@ describe('Settings Page', () => {
     expect(getSummaryCardValue('Active repos')).toBe('1')
   })
 
-  it('renders one list sorted alphabetically by repo name', async () => {
+  it('renders one list sorted alphabetically by owner name', async () => {
     mockInitialFetch({
       repos: [
         {
@@ -258,7 +258,7 @@ describe('Settings Page', () => {
     render(<SettingsPage />)
 
     await screen.findByText('alpha/alpha')
-    expect(getRepoRows().map((row) => row.name)).toEqual(['alpha/alpha', 'zeta/beta', 'omega/gamma', 'aardvark/zeta'])
+    expect(getRepoRows().map((row) => row.name)).toEqual(['alpha/alpha', 'zeta/beta', 'aardvark/zeta', 'omega/gamma'])
   })
 
   it('shows the setup checklist until a repo is shown on the profile', async () => {
