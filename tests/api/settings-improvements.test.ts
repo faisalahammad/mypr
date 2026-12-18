@@ -22,6 +22,7 @@ describe('Settings Page Improvements', () => {
       const row: SyncMetadataRow = {
         user_id: 'user-123',
         auto_sync_enabled: true,
+        private_sync_enabled: false,
         updated_at: new Date().toISOString(),
       }
 

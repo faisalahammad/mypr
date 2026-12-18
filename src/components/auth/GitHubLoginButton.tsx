@@ -37,6 +37,31 @@ export async function startGitHubOAuth(nextPath?: string | null) {
   }
 }
 
+// Opt-in second sign-in that also asks GitHub for the repo scope (private repos)
+export async function startPrivateAccessOAuth(nextPath?: string | null) {
+  const supabase = createSupabaseClient()
+  const redirectTo = appendNextParam(
+    `${window.location.origin}/api/auth/callback?private=1`,
+    getSafeAuthRedirectPath(nextPath)
+  )
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'github',
+    options: {
+      redirectTo,
+      scopes: 'repo',
+    },
+  })
+
+  if (error) {
+    throw error
+  }
+
+  if (data?.url) {
+    window.location.assign(data.url)
+  }
+}
+
 export function GitHubLoginButton({
   children,
   className,

@@ -53,7 +53,7 @@ describe('searchMergedPRs', () => {
     await searchMergedPRs('token', 'octocat')
 
     const searchCall = mockRequest.mock.calls.find(([route]) => route === 'GET /search/issues')
-    expect(searchCall?.[1].q).toBe('type:pr author:octocat is:merged')
+    expect(searchCall?.[1].q).toBe('type:pr author:octocat is:merged is:public')
   })
 
   it('skips cached PRs and drops repos with nothing new', async () => {

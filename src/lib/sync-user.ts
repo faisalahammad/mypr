@@ -33,7 +33,7 @@ interface SyncUserOptions {
  * only pays for new ones, and a run cut off by the function timeout picks up
  * where it stopped on the next sync.
  */
-export async function syncUserPRs(
+async function syncPublicPRs(
   profile: SyncUserProfile,
   options: SyncUserOptions = {}
 ): Promise<SyncResult> {
@@ -216,4 +216,90 @@ export async function syncUserPRs(
       error: error instanceof Error ? error.message : 'Unknown error',
     }
   }
+}
+
+/**
+ * Owner-only sync of merged PRs from private repos. Runs only after the user
+ * connected private access (sync_metadata.private_sync_enabled), and writes to
+ * private_pull_requests, which anon clients and other users can never read.
+ */
+async function syncPrivatePRs(profile: SyncUserProfile): Promise<void> {
+  const serviceClient = createSupabaseServiceClient()
+
+  const { data: meta } = await serviceClient
+    .from('sync_metadata')
+    .select('private_sync_enabled')
+    .eq('user_id', profile.id)
+    .maybeSingle<{ private_sync_enabled: boolean }>()
+
+  if (!meta?.private_sync_enabled) return
+
+  const { data: cached, error: cachedError } = await serviceClient
+    .from('private_pull_requests')
+    .select('repo_full_name, pr_number')
+    .eq('user_id', profile.id)
+
+  if (cachedError) {
+    throw new Error(`Failed to read cached private PRs: ${cachedError.message}`)
+  }
+
+  const cachedPRs = new Set(
+    ((cached ?? []) as Array<{ repo_full_name: string; pr_number: number }>)
+      .map((pr) => getPRKey(pr.repo_full_name, pr.pr_number))
+  )
+
+  const repos = await searchMergedPRs(
+    profile.github_access_token,
+    profile.github_username,
+    cachedPRs,
+    undefined,
+    'private'
+  )
+
+  const now = new Date().toISOString()
+
+  for (const repo of repos) {
+    const rows = repo.prs.map((pr) => ({
+      user_id: profile.id,
+      repo_full_name: pr.repo_full_name,
+      pr_number: pr.pr_number,
+      title: pr.title,
+      body_summary: getPRSummary(pr.body),
+      pr_url: pr.html_url,
+      merged_at: pr.merged_at,
+      additions: pr.additions,
+      deletions: pr.deletions,
+      commits_count: pr.commits,
+      repo_description: repo.description,
+      owner_avatar_url: repo.owner_avatar_url,
+      synced_at: now,
+    } as Database['public']['Tables']['private_pull_requests']['Insert']))
+
+    const { error } = await serviceClient
+      .from('private_pull_requests')
+      .upsert(rows as never, { onConflict: 'user_id,repo_full_name,pr_number' })
+
+    if (error) {
+      console.error(`[private-sync] Error upserting PRs for ${repo.repo_full_name}:`, error)
+    }
+  }
+}
+
+/** Public sync first (unchanged), then the optional private sync for opted-in users. */
+export async function syncUserPRs(
+  profile: SyncUserProfile,
+  options: SyncUserOptions = {}
+): Promise<SyncResult> {
+  const result = await syncPublicPRs(profile, options)
+
+  if (!result.error) {
+    try {
+      await syncPrivatePRs(profile)
+    } catch (error) {
+      // A private sync failure must never fail the public sync
+      console.error(`[private-sync] Error syncing user ${profile.github_username}:`, error)
+    }
+  }
+
+  return result
 }

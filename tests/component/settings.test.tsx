@@ -178,6 +178,13 @@ function mockInitialFetch({
       })
     }
 
+    if (url === '/api/private-prs') {
+      return Promise.resolve({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ enabled: false, prs: [] }),
+      })
+    }
+
     throw new Error(`Unexpected fetch request: ${url}`)
   })
 }
