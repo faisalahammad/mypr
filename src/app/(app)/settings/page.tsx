@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { AppShell } from '@/components/layout/AppShell'
+import { PrivatePRsCard } from '@/components/settings/PrivatePRsCard'
 import type { SyncProgressEvent } from '@/lib/github'
 import { cn } from '@/lib/utils'
 
@@ -767,6 +768,8 @@ export default function SettingsPage() {
               </div>
             )}
           </Card>
+
+          <PrivatePRsCard />
         </div>
       </AppShell>
     </div>

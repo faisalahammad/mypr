@@ -111,6 +111,41 @@ export interface Database {
           created_at?: string
         }
       }
+      private_pull_requests: {
+        Row: {
+          id: string
+          user_id: string
+          repo_full_name: string
+          pr_number: number
+          title: string
+          body_summary: string | null
+          pr_url: string
+          merged_at: string
+          additions: number
+          deletions: number
+          commits_count: number
+          repo_description: string | null
+          owner_avatar_url: string | null
+          synced_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          repo_full_name: string
+          pr_number: number
+          title: string
+          body_summary?: string | null
+          pr_url: string
+          merged_at: string
+          additions?: number
+          deletions?: number
+          commits_count?: number
+          repo_description?: string | null
+          owner_avatar_url?: string | null
+          synced_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['private_pull_requests']['Insert']>
+      }
       pull_requests: {
         Row: {
           id: string
@@ -214,16 +249,19 @@ export interface Database {
         Row: {
           user_id: string
           auto_sync_enabled: boolean
+          private_sync_enabled: boolean
           updated_at: string
         }
         Insert: {
           user_id: string
           auto_sync_enabled?: boolean
+          private_sync_enabled?: boolean
           updated_at?: string
         }
         Update: {
           user_id?: string
           auto_sync_enabled?: boolean
+          private_sync_enabled?: boolean
           updated_at?: string
         }
       }

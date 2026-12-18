@@ -1,5 +1,5 @@
 import { createSupabaseRouteHandlerClient, createSupabaseServiceClient } from '@/lib/supabase'
-import { getGitHubFollowing } from '@/lib/github'
+import { getGitHubFollowing, hasRepoScope } from '@/lib/github'
 import { after, NextRequest, NextResponse } from 'next/server'
 import { syncUserPRs } from '@/lib/sync-user'
 import type { Database } from '@/lib/supabase'
@@ -68,6 +68,21 @@ export async function GET(request: NextRequest) {
   if (profileError) {
     console.error('Error upserting profile:', profileError)
     // Continue anyway - the profile might already exist
+  }
+
+  // Private PR access is opt-in. Enable it only when GitHub confirms the token has
+  // the repo scope, never on the query param alone.
+  if (githubAccessToken && requestUrl.searchParams.get('private') === '1' && await hasRepoScope(githubAccessToken)) {
+    const { error: privateError } = await createSupabaseServiceClient()
+      .from('sync_metadata')
+      .upsert(
+        { user_id: session.user.id, private_sync_enabled: true } as Database['public']['Tables']['sync_metadata']['Insert'] as never,
+        { onConflict: 'user_id' }
+      )
+
+    if (privateError) {
+      console.error('Error enabling private PR sync:', privateError)
+    }
   }
 
   // Sync GitHub follows — find which followed GitHub usernames have profiles here

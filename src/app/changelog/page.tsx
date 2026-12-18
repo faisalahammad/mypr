@@ -19,6 +19,12 @@ interface ChangelogEntry {
 
 const CHANGELOG: ChangelogEntry[] = [
   {
+    date: 'December 19, 2026',
+    items: [
+      'New: private pull requests. In Settings, connect your private repos to see your merged PRs from them. They are visible only to you and never show on your profile, feed, explore or year in review. You can disconnect any time to erase them',
+    ],
+  },
+  {
     date: 'December 6, 2026',
     items: [
       'New: your year in review. Open "2026 in review" on any profile for a story of your year that moves on its own (tap the sides to skip, hold to pause): total PRs, best month, biggest day, streak, top repos, PRs landed in WordPress core, lines changed, and your first PR. The last slide is a card with all your numbers that fits any screen, with a button that saves it as an image',

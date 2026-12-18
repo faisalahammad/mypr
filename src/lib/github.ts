@@ -326,16 +326,20 @@ export type SyncProgressEvent =
 
 export type SyncProgressHandler = (event: SyncProgressEvent) => void
 
+export type PRVisibility = 'public' | 'private'
+
 export const searchMergedPRs = async (
   accessToken: string,
   username: string,
   skipPRs: ReadonlySet<string> = new Set(),
-  onProgress?: SyncProgressHandler
+  onProgress?: SyncProgressHandler,
+  // 'public' keeps private-repo PRs out of the public tables even if the token can see them
+  visibility: PRVisibility = 'public'
 ): Promise<RepoWithPRs[]> => {
   const octokit = createOctokit(accessToken)
 
   // Every PR the user authored and merged, no date window
-  const baseQuery = `type:pr author:${username} is:merged`
+  const baseQuery = `type:pr author:${username} is:merged is:${visibility}`
 
   onProgress?.({ stage: 'searching' })
 
@@ -393,7 +397,9 @@ export const searchMergedPRs = async (
   // PRs closed on GitHub but landed upstream count as merged on their landing date
   const upstreamRefs = new Map<string, string>()
   try {
-    for (const { item, landing } of await searchUpstreamLandedPRs(octokit, username, skipPRs)) {
+    // Mirror repos are public, so upstream detection only belongs to the public sync
+    const landed = visibility === 'public' ? await searchUpstreamLandedPRs(octokit, username, skipPRs) : []
+    for (const { item, landing } of landed) {
       const repoName = extractRepoName(item.repository_url)
       upstreamRefs.set(getPRKey(repoName, item.number), landing.upstream_ref)
       mergedItems.push({ ...item, pull_request: { merged_at: landing.merged_at } })
@@ -519,6 +525,21 @@ export const getGitHubFollowing = async (accessToken: string): Promise<string[]>
   }
 
   return logins
+}
+
+// True when the token carries the repo scope, which private PR access needs
+export const hasRepoScope = async (accessToken: string): Promise<boolean> => {
+  try {
+    const response = await createOctokit(accessToken).request('GET /user', {
+      headers: { 'X-GitHub-Api-Version': '2022-11-28' }
+    })
+    const scopes = String(response.headers['x-oauth-scopes'] ?? '')
+      .split(',')
+      .map((scope) => scope.trim())
+    return scopes.includes('repo')
+  } catch {
+    return false
+  }
 }
 
 // Validate GitHub access token
