@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { createSupabaseServiceClient } from '@/lib/supabase'
+import { getReviewYear } from '@/lib/year-review-stats'
 
 const SITE_URL = 'https://mypr.pro.bd'
 
@@ -13,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .order('github_username')
 
   const profiles = (data ?? []) as Array<{ github_username: string }>
-  const year = new Date().getUTCFullYear()
+  const year = getReviewYear()
 
   return [
     { url: SITE_URL, changeFrequency: 'weekly', priority: 1 },

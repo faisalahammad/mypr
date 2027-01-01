@@ -3,6 +3,7 @@ import { ExternalLink, Settings, Sparkles } from 'lucide-react'
 import { FollowButton } from '@/components/FollowButton'
 import { ActivityGrid } from '@/components/profile/ActivityGrid'
 import type { ProfileResultsModel } from '@/lib/profile-results'
+import { getReviewYear } from '@/lib/year-review-stats'
 
 interface ProfileHeaderProps {
   model: ProfileResultsModel
@@ -27,6 +28,7 @@ export function ProfileHeader({ model, profileId, viewer }: ProfileHeaderProps) 
   const synced = formatSynced(stats.lastSyncedAt)
   const repoChips = summary.topRepositories.slice(0, MAX_REPO_CHIPS)
   const moreRepos = summary.topRepositories.length - repoChips.length
+  const reviewYear = getReviewYear()
 
   return (
     <section className="mb-8 grid gap-5 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-label="Profile">
@@ -81,11 +83,11 @@ export function ProfileHeader({ model, profileId, viewer }: ProfileHeaderProps) 
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
           <Link
-            href={`/${identity.username}/${new Date().getUTCFullYear()}`}
+            href={`/${identity.username}/${reviewYear}`}
             className="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg bg-[#1b2a8c] px-4 py-2 text-sm font-medium text-white hover:bg-[#1b2a8c]/90 sm:col-span-1"
           >
             <Sparkles className="h-4 w-4 text-[#f8c847]" aria-hidden="true" />
-            {new Date().getUTCFullYear()} in review
+            {reviewYear} in review
           </Link>
         </div>
       </div>

@@ -1,7 +1,7 @@
 jest.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 jest.mock('@/lib/supabase', () => ({}))
 
-import { buildYearReview, isReviewYear, type YearReviewPR } from '@/lib/year-review'
+import { buildYearReview, getReviewYear, isReviewYear, type YearReviewPR } from '@/lib/year-review'
 
 const pr = (mergedAt: string, repo: string, extra: Partial<YearReviewPR> = {}): YearReviewPR => ({
   user_id: 'u1',
@@ -65,5 +65,14 @@ describe('isReviewYear', () => {
     expect(isReviewYear('2007')).toBe(false)
     expect(isReviewYear('3000')).toBe(false)
     expect(isReviewYear('20x6')).toBe(false)
+  })
+})
+
+describe('getReviewYear', () => {
+  it('stays on last year until December', () => {
+    expect(getReviewYear(new Date('2027-01-01T00:00:00Z'))).toBe(2026)
+    expect(getReviewYear(new Date('2027-11-30T23:59:59Z'))).toBe(2026)
+    expect(getReviewYear(new Date('2027-12-01T00:00:00Z'))).toBe(2027)
+    expect(getReviewYear(new Date('2028-01-01T00:00:00Z'))).toBe(2027)
   })
 })

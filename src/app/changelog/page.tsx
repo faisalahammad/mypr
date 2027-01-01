@@ -19,6 +19,12 @@ interface ChangelogEntry {
 
 const CHANGELOG: ChangelogEntry[] = [
   {
+    date: 'January 1, 2027',
+    items: [
+      'Profiles keep showing "2026 in review" through the year. The 2027 review takes its place in December 2027',
+    ],
+  },
+  {
     date: 'December 19, 2026',
     items: [
       'New: private pull requests. In Settings, connect your private repos to see your merged PRs from them. They are visible only to you and never show on your profile, feed, explore or year in review. You can disconnect any time to erase them',

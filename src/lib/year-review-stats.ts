@@ -75,6 +75,12 @@ function toCard(pr: YearReviewPR): YearReviewPRCard {
   }
 }
 
+/** The year a review is promoted for: last year until December, when the current year's recap opens. */
+export function getReviewYear(now = new Date()): number {
+  const year = now.getUTCFullYear()
+  return now.getUTCMonth() === 11 ? year : year - 1
+}
+
 /** Year stats from merged PRs. PRs outside the year are ignored; all dates are UTC. */
 export function buildYearReview(allPrs: YearReviewPR[], year: number): YearReview {
   const prs = allPrs
